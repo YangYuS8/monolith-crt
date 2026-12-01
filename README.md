@@ -1,6 +1,8 @@
 # Monolith CRT · Layout 2A
 
-> **MIT License** · ESP32-S3 · build123d · Blender 5.3 · MicroPython
+> **MIT License** · ESP32-S3 · build123d · Blender 5.3 · Three.js · MicroPython
+>
+> [3D 交互展厅](https://yangyus8.top/monolith-crt/) · [1080p 产品短片](renders/monolith_crt_2a_trailer.mp4) · [Windows 实时仿真器](companion/README.md) · [USB 串口协议](firmware/protocol.md)
 
 ![2A 装配主视图](renders/01_hero_2a.webp)
 
@@ -20,6 +22,12 @@
 左仓透出黑金 PCB，右仓把方屏藏在 5.5 mm 深的遮光罩后。翻起橙盖可以拨动静音开关，紧邻的横纹键和点阵键用指腹就能区分。右侧滚轮转动调节本机音量值，按下切换波形页和音量页。屏上方波由程序生成，可在接通电源后直接体验。
 
 **第一次做，先在桌面点亮屏幕，再量实物、下单外壳。** 本仓包含标称电子件包络、装配模型和零件文件。主壳本体为 96 × 30 × 56 mm，遮光罩、按键和掀起的护盖另计。默认主板按定妆规格 34 × 26 mm 建模；下面列出的现售开发板有独立的尺寸图，装壳前需要复核接口和卡位。七个打印件的具体尺寸见 [CAD 检查记录](export/cad_verification.json)。
+
+## 在线展厅、宣传短片与桌面仿真器
+
+- **3D 交互爆炸展厅**：在线访问 [yangyus8.top/monolith-crt/](https://yangyus8.top/monolith-crt/)（支持 360° 轨道旋转、0%–100% 三轴拆解、13 零件点击查看 CAD 体积与预算、Bright/Dark 双棚拍模式及交互式示波器与护盖开关；源码位于 [web/](web/)，导出脚本见 [src/export_glb.py](src/export_glb.py)）。
+- **1080p 产品爆炸短片**：[monolith_crt_2a_trailer.mp4](renders/monolith_crt_2a_trailer.mp4)（7 秒 1080p 30fps H.264，4.88 MB；海报 [trailer_poster.webp](renders/trailer_poster.webp)，Blender 无头复现脚本 [src/render_trailer.py](src/render_trailer.py)）。
+- **Windows 实时遥测上位机与 1:1 仿真器**：无需实物硬件即可在 Windows 桌面体验 Layout 2A 完整交互（实采本机 CPU / GPU / 内存 / 网络与 AI 任务负载，支持与 ESP32-S3 双向 USB CDC 同步），使用说明见 [companion/README.md](companion/README.md)，双向协议见 [firmware/protocol.md](firmware/protocol.md)。
 
 ## 采购单
 

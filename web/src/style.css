@@ -567,3 +567,115 @@ dd {
 .stage {
   flex: 0 0 auto;
 }
+
+.wire-tools {
+  position: absolute;
+  z-index: 2;
+  inset: 12px 14px auto auto;
+  display: flex;
+  gap: 4px;
+}
+.wire-tools button,
+.wire-filters button {
+  padding: 5px 9px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.wire-tools button:not([aria-pressed='true']) {
+  background: var(--stage);
+}
+.wire-tools kbd {
+  margin-left: 3px;
+  font:
+    10px Consolas,
+    monospace;
+  padding: 0 3px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+#wire-options {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 9px;
+}
+.wire-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#circuit-note,
+#card .pinout p {
+  margin-top: 7px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.pinout h4 {
+  margin: 13px 0 6px;
+  font-size: 13px;
+}
+.pinout h4 small {
+  color: var(--muted);
+  font:
+    10px Consolas,
+    monospace;
+}
+.pin-scroll {
+  max-height: 248px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pinout table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.pinout th,
+.pinout td {
+  padding: 4px 3px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.pinout th {
+  position: sticky;
+  top: 0;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--paper);
+}
+.pinout td:nth-child(2) {
+  font-family: Consolas, monospace;
+  white-space: nowrap;
+}
+.pinout td:last-child {
+  white-space: nowrap;
+}
+.pinout i {
+  display: inline-block;
+  width: 9px;
+  height: 3px;
+  margin-right: 3px;
+  background: var(--wire);
+  vertical-align: middle;
+}
+.part-spec {
+  margin-top: 9px;
+  font-size: 11px;
+}
+.part-spec summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .wire-tools {
+    inset: 7px 8px auto auto;
+  }
+  .wire-tools button,
+  .wire-filters button {
+    padding: 6px;
+  }
+  .pinout table {
+    font-size: 12px;
+  }
+}

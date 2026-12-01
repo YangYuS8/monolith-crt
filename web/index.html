@@ -46,6 +46,10 @@
             <span class="model-status" id="loading" role="status"
               >正在加载装配模型…</span
             >
+            <div class="wire-tools">
+              <button id="wiring" aria-controls="wire-options" aria-pressed="false" aria-keyshortcuts="W">接线透视 <kbd>W</kbd></button>
+              <button id="xray" aria-pressed="true" hidden>外壳透视</button>
+            </div>
             <div class="stage-hint">拖动旋转 · 滚动缩放</div>
             <div class="scale">96 × 30 × 56 mm</div>
           </div>
@@ -66,6 +70,17 @@
               ><button data-view="deck">顶板 2A</button
               ><button data-view="rear">后置 USB-C</button
               ><button data-view="exploded">全爆炸视图</button>
+            </div>
+            <div id="wire-options" hidden>
+              <div class="wire-filters" role="group" aria-label="接线筛选">
+                <button data-filter="all" aria-pressed="true">全部</button>
+                <button data-filter="spi">SPI 屏</button>
+                <button data-filter="encoder">编码器</button>
+                <button data-filter="controls">拨杆按键</button>
+                <button data-filter="led">舱灯</button>
+                <button data-filter="rails">电源地</button>
+              </div>
+              <p id="circuit-note" hidden></p>
             </div>
           </div>
         </section>

@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import parts from './data/parts.json'
 import { materials } from './materials'
 import { sim, oscilloscope } from './scope'
+import { wiringOverlay, type WiringState } from './wiring'
 
 const views = {
   hero: [-0.43, 0.44, 1],
@@ -87,6 +88,53 @@ export async function studio(
     })
     return { mover, delta: new T.Vector3().fromArray(part.delta) }
   })
+  let wiring: ReturnType<typeof wiringOverlay> | undefined
+  let ghostTarget = false
+  let ghost = 0
+  const shell = picks.filter(
+    (m) =>
+      ['graphite', 'rear'].includes(m.material.name) &&
+      ['shell_right_main', 'shell_back_plate'].includes(m.userData.part),
+  )
+  const shellEdges = new T.LineBasicMaterial({
+    color: '#848981',
+    transparent: true,
+    depthWrite: false,
+  })
+  const outlines: T.LineSegments[] = []
+  function configureWiring(state: WiringState) {
+    if (state.enabled && !wiring) {
+      wiring = wiringOverlay(model, movers)
+      for (const mesh of shell) {
+        const edges = new T.LineSegments(
+          new T.EdgesGeometry(mesh.geometry, 42),
+          shellEdges,
+        )
+        edges.visible = false
+        mesh.add(edges)
+        outlines.push(edges)
+      }
+    }
+    wiring?.configure(state)
+    ghostTarget = state.enabled && state.xray
+  }
+  function fadeShell(blend: number) {
+    const goal = Number(ghostTarget)
+    if (ghost === goal) return
+    ghost = T.MathUtils.lerp(ghost, goal, blend)
+    if (Math.abs(ghost - goal) < 0.003) ghost = goal
+    for (const mesh of shell) {
+      mesh.material.opacity = 1 - ghost * 0.8
+      if (mesh.material.transparent !== ghost > 0) {
+        mesh.material.transparent = ghost > 0
+        mesh.material.needsUpdate = true
+      }
+      mesh.material.depthWrite = !ghost
+      mesh.castShadow = !ghost
+    }
+    shellEdges.opacity = ghost * 0.24
+    for (const edge of outlines) edge.visible = ghost > 0
+  }
   function pivot(mesh: T.Object3D, center: T.Vector3) {
     const axis = new T.Group()
     mesh.parent!.add(axis)
@@ -177,7 +225,24 @@ export async function studio(
       ),
       camera,
     )
-    return ray.intersectObjects(picks, false)[0]?.object.userData.part ?? ''
+    const hits = ray.intersectObjects<(typeof picks)[number]>(picks, false)
+    const front = hits[0]?.object
+    if (
+      ghostTarget &&
+      front &&
+      (shell.includes(front) || front.material.name === 'smoke')
+    ) {
+      const internal = hits.find(
+        (h) =>
+          ![
+            'shell_left_smoked',
+            'shell_right_main',
+            'shell_back_plate',
+          ].includes(h.object.userData.part),
+      )
+      if (internal) return internal.object.userData.part
+    }
+    return front?.userData.part ?? ''
   }
   let down: [number, number] | null = null,
     dragged = false
@@ -257,6 +322,8 @@ export async function studio(
         0.0009 * Math.sin((pulseTime / 0.24) * Math.PI)
     }
     const glow = sim.mode === 'mute' ? '#ff4318' : sim.led
+    wiring?.frame(expanded, now / 1000, sim.guard, glow)
+    fadeShell(blend)
     led.color.set(glow)
     diode.emissive.set(glow)
     halo.material.color.set(glow)
@@ -292,6 +359,7 @@ export async function studio(
     renderer.render(scene, camera)
   })
   return {
+    configureWiring,
     select(id: string) {
       selected = id
       highlight()

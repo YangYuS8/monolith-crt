@@ -317,6 +317,7 @@ class Simulator:
     def action(self, name, value=1, *, physical=False):
         if name == "os_link":
             self.actions.enabled = not self.actions.enabled
+            self.last_sample = 0.0
             self.actions.last_guard = None
             self.actions.error = None
             if self.actions.enabled and self.state.muted:
@@ -405,6 +406,7 @@ class Simulator:
             f = self.sampler.sample()
             if self.bridge:
                 f["mute_req"] = self.state.remote_mute
+                f["os_mask"] = self.actions.os_mask
                 self.bridge.publish(f)
                 self.state.link = "USB" if self.bridge.connected.is_set() else "WAIT"
             else:

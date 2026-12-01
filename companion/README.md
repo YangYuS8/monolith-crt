@@ -59,7 +59,7 @@ Copy-Item companion/config.example.json companion/config.json
 
 `bindings` 位于 `actions` 内。面板动作包括 `hold_trace`、`reset_gain`、`cycle_timebase`、`cycle_brightness` 和 `cycle_page`。系统动作包括 `media_play_pause`、`media_next`、`media_prev`、`mic_mute_toggle` 和 `master_mute_toggle`。例如，把 `key1_short` 设为 `media_play_pause` 可控制播放，把 `key2_long` 设为 `hotkey:ctrl+shift+m` 可发送组合键。
 
-热键由零个或多个修饰键（ctrl、alt、shift、win）及一个主键组成，使用加号连接。主键支持 A–Z、0–9、F1–F12、Enter、Space、Tab、Esc、四向箭头（left、up、right、down）及 Delete，大小写均可。Windows 将按键送入当前桌面，由已注册的全局快捷键或前台应用处理。板载屏沿用协议 v1 的固定面板操作，自定义绑定作用于上位机。`--snapshot-dir` 始终使用内存模拟后端。
+热键由零个或多个修饰键（ctrl、alt、shift、win）及一个主键组成，使用加号连接。主键支持 A–Z、0–9、F1–F12、Enter、Space、Tab、Esc、四向箭头（left、up、right、down）及 Delete，大小写均可。Windows 将按键送入当前桌面，由已注册的全局快捷键或前台应用处理。串口遥测携带可选的 `os_mask`（整数 0–127）。系统绑定对应位置 1 时，板子仅上报该操作，例如旋钮调系统音量时保留面板 GAIN。切换 OS 联动后，下个采样即更新位图。关闭联动、旧主机省略该字段或超过 3000 ms 无有效遥测时，位图归零，恢复本地操作。GPIO7 接地始终锁定面板。`--snapshot-dir` 始终使用内存模拟后端。
 
 ## 接入 USB-C
 
@@ -72,9 +72,9 @@ CPU、内存和网速来自 psutil。网速为主机接口汇总的每秒 KiB。
 
 ## 实时 Orca 探针与回退
 
-AGENT ACTIVITY 页首先显示 Blender 进程，例如 `BLENDER x1`。RENDERING 表示检测到该进程。其后是 Orca 本地工作区中处于 `working` 的会话数，例如 `ORCA 2 WKR`。探针在后台运行 `orca worktree ps --json`，每次查询结束后至少间隔 4 秒，单次超时 1.5 秒。8 Hz 遥测循环仅读取缓存。
+AGENT ACTIVITY 页在检测到 Blender 进程，且其合计 CPU 利用率或整机采样到的最高 GPU 利用率达到 25% 时，显示 `RENDERING` 和进程数，例如 `BLENDER x1`。空闲 Blender 允许其他任务正常显示。其后是 Orca 本地工作区中处于 `working` 的会话数，例如 `ORCA 2 WKR`。探针在后台运行 `orca worktree ps --json`，每次查询结束后至少间隔 4 秒，单次超时 3.5 秒。一次查询失败可沿用 12 秒以内的有效结果；连续失败两次或缓存年龄超过 12 秒即清空。8 Hz 遥测循环仅读取缓存。
 
-未安装 Orca、查询失败或没有工作会话时，按 Codex、Python、Node 进程回退，均未检测到则显示 `IDLE`。传入 `--no-orca-probe` 可跳过 Orca 查询，保留进程检测。`--demo` 使用内置样本。
+缓存中没有工作会话时，按 Codex、Python、Node 进程回退，均未检测到则显示 `IDLE`。传入 `--no-orca-probe` 可跳过 Orca 查询，保留进程检测。`--demo` 使用内置样本。
 
 ## 首次焊板自检
 
@@ -82,7 +82,7 @@ AGENT ACTIVITY 页首先显示 Blender 进程，例如 `BLENDER x1`。RENDERING 
 2. 检查四边连续的 1 px 白框以及左上 TL、右下 BR。若一边消失或图像错位，检查 ST7789 的 CASET/RASET 窗口偏移。按标签核对红、绿、蓝、青、品红、黄六色及 RGB/BGR 两组小色块。红蓝互换时检查 MADCTL（0x36）颜色顺序。
 3. 观察 WS2812B 每半秒依次显示红、绿、蓝、琥珀、青、熄灭。若无响应，核查 GPIO15、5 V 供电、共地和 74AHCT1G125 的方向、使能与接线。
 4. 拨动 GPIO7，按下两个键（GPIO13、14）和轮轴（GPIO6）。接地时 RAW 为 0，释放时为 1，EDGES 显示采样到的跳变次数，机械抖动可能产生附加跳变。慢转 EC11，确认 GPIO4/5 均跳变、CW + 与 CCW - 反向计数，再转回起点核对净刻度。
-5. 关闭占用端口的软件，运行 `.\.venv\Scripts\python -m serial.tools.miniterm COM7 115200 --eol LF`（替换端口号）。在连续的矩阵 JSON 行中发送一整行 `{"v":1,"type":"ping"}` 并按 Enter，应收到 `{"v":1,"type":"pong","pins_ok":true}`。该应答确认脚本已初始化且 CDC 双向通信正常，实际接线结果以屏幕、灯和跳变计数为准。按 Ctrl+] 退出终端。
-6. 结束诊断后将正式的 [main.py](../firmware/main.py) 上传为板上 `main.py`，复位后按前述 USB 接入步骤验证。正式固件运行期间屏蔽 CDC 中的 Ctrl+C 字节。桌面运行 `python firmware/diag_hardware.py` 可单独验证自检分支和 pong 格式。
+5. 关闭占用端口的软件，运行 `.\.venv\Scripts\python -m serial.tools.miniterm COM7 115200 --eol LF`（替换端口号）。诊断屏每 200 ms 刷新，矩阵变化或距上次报告达到 1000 ms 时输出带有 `"v":1,"type":"diag"` 的 JSON 行。发送一整行 `{"v":1,"type":"ping"}` 并按 Enter，应收到 `{"v":1,"type":"pong","pins_ok":true}`。该应答确认脚本已初始化且 CDC 双向通信正常，实际接线结果以屏幕、灯和跳变计数为准。按 Ctrl+] 退出终端。
+6. 结束诊断后将正式的 [main.py](../firmware/main.py) 上传为板上 `main.py`，复位后按前述 USB 接入步骤验证。诊断与正式固件运行期间均屏蔽 CDC 中的 Ctrl+C 字节，退出时恢复。桌面运行 `python firmware/diag_hardware.py` 可单独验证自检分支和 pong 格式。
 
 运行 `.\.venv\Scripts\python -m pytest -v` 验证协议、采样、页面、串口重连及固件看门狗。

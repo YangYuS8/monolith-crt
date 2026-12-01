@@ -35,7 +35,9 @@ def pin(name, mode=None, **kwargs):
 
 
 class Display:
-    """4 线 SPI，内置 ST7789 驱动。通过分行窗口写入 240×240 RGB565。"""
+    """4 线 SPI，内置 ST7789 驱动。240×240 RGB565 显存按 30 行窗口分片写入。"""
+
+    STRIP = 240 * 30 * 2
 
     def __init__(self):
         self.cs = pin("cs", value=1)
@@ -66,6 +68,7 @@ class Display:
             self.command(cmd, data)
             sleep_ms(delay)
         self.data = bytearray(240 * 240 * 2)
+        self.view = memoryview(self.data)
         self.fb = framebuf.FrameBuffer(self.data, 240, 240, framebuf.RGB565)
 
     def command(self, cmd, payload=b""):
@@ -79,8 +82,10 @@ class Display:
 
     def show(self):
         self.command(0x2A, b"\0\0\0\xef")
-        self.command(0x2B, b"\0\0\0\xef")
-        self.command(0x2C, self.data)
+        for y in range(0, 240, 30):
+            self.command(0x2B, bytes((0, y, 0, y + 29)))
+            offset = y * 240 * 2
+            self.command(0x2C, self.view[offset : offset + self.STRIP])
 
 
 LIMIT = 256
@@ -189,21 +194,28 @@ class Matrix:
     def snapshot(self):
         token = disable_irq() if Pin is not None else None
         try:
-            return dict(
-                level=self.level.copy(),
-                count=self.count.copy(),
-                detents=self.detents,
-                direction=(
-                    "CW +"
-                    if self.direction > 0
-                    else "CCW -"
-                    if self.direction < 0
-                    else "--"
-                ),
-            )
+            a = self.level["a"]
+            b = self.level["b"]
+            a_edges = self.count["a"]
+            b_edges = self.count["b"]
+            detents = self.detents
+            direction = self.direction
         finally:
             if Pin is not None:
                 enable_irq(token)
+        # Only rotary() runs in the IRQ. Switch readings belong to the polling loop.
+        level = {k: self.level[k] for k in SWITCHES}
+        count = {k: self.count[k] for k in SWITCHES}
+        level["a"], level["b"] = a, b
+        count["a"], count["b"] = a_edges, b_edges
+        return {
+            "v": 1,
+            "type": "diag",
+            "level": level,
+            "count": count,
+            "detents": detents,
+            "direction": "CW +" if direction > 0 else "CCW -" if direction < 0 else "--",
+        }
 
 
 def draw_matrix(fb, row):
@@ -251,6 +263,18 @@ class PingReader:
 
 
 def run():
+    try:
+        from micropython import kbd_intr
+    except ImportError:
+        return _run_device()
+    try:
+        kbd_intr(-1)
+        return _run_device()
+    finally:
+        kbd_intr(3)
+
+
+def _run_device():
     screen = Display()
     calibration(screen.fb)
     pins = {k: pin(k, Pin.IN, pull=Pin.PULL_UP) for k in SWITCHES + ("a", "b")}
@@ -259,7 +283,7 @@ def run():
         pins[k].irq(handler=matrix.rotary, trigger=Pin.IRQ_RISING | Pin.IRQ_FALLING)
     led = neopixel.NeoPixel(pin("led"), 1)
     reader, usb = PingReader(), USBInput(sys.stdin)
-    last_draw = last_led = None
+    last_draw = last_led = last_report = last_row = None
     index = 0
     try:
         while True:
@@ -273,7 +297,9 @@ def run():
                 row = matrix.snapshot()
                 draw_matrix(screen.fb, row)
                 screen.show()
-                print(json.dumps(row, separators=(",", ":")))
+                if row != last_row or ticks_diff(now, last_report) >= 1000:
+                    print(json.dumps(row, separators=(",", ":")))
+                    last_report, last_row = now, row
                 last_draw = now
             sleep_ms(2)
     finally:

@@ -106,6 +106,23 @@ def test_custom_bindings_and_panel_fallback():
     assert state.level == 52 and state.muted and not backend.mic_muted
 
 
+def test_mask_tracks_only_os_bindings():
+    actions = ActionEngine()
+    assert actions.os_mask == 0
+    actions.enabled = True
+    assert actions.os_mask == 32
+    actions.config.bindings.update(
+        toggle_mute="master_mute",
+        wheel_delta="panel_gain",
+        key1_short="media_play_pause",
+        key2_long="hotkey:ctrl+m",
+        wheel_press="master_mute_toggle",
+    )
+    assert actions.os_mask == 2 + 16 + 64
+    actions.enabled = False
+    assert actions.os_mask == 0
+
+
 def test_backend_failure_keeps_panel_alive(monkeypatch):
     backend = DryRunBackend()
 
@@ -165,8 +182,10 @@ def test_pill_and_serial_events_share_routing():
     import threading
     from types import SimpleNamespace
 
+    from companion.protocol import LineReader, encode
     from companion.simulator import Simulator
     from companion.telemetry import Sampler
+    from firmware.main import Device
 
     tk = pytest.importorskip("tkinter")
     try:
@@ -177,8 +196,18 @@ def test_pill_and_serial_events_share_routing():
     backend = DryRunBackend()
     actions = ActionEngine(backend=backend)
     sampler = Sampler(True)
+    events = queue.Queue()
+    reader = LineReader()
+
+    def receive(line):
+        for event in reader.feed(line.encode()):
+            events.put(event)
+
+    board = Device(receive)
     bridge = SimpleNamespace(
-        events=queue.Queue(), connected=threading.Event(), publish=lambda frame: None
+        events=events,
+        connected=threading.Event(),
+        publish=lambda frame: board.step(100, encode(frame)),
     )
     try:
         ui = Simulator(root, Console(), sampler, bridge, actions)
@@ -186,14 +215,21 @@ def test_pill_and_serial_events_share_routing():
         ui.press(event)
         ui.release(event)
         assert actions.badge == "OS: MIC+VOL"
-        bridge.events.put({"name": "wheel_delta", "value": -1})
-        bridge.events.put({"name": "toggle_mute", "value": 1})
+        ui.tick()
+        assert board.os_mask == 32
+        board.input("wheel_delta", -1)
+        board.input("key2_long", 1)
+        board.input("toggle_mute", 1)
         bridge.connected.set()
         ui.tick()
         assert backend.volume == 0.48 and backend.mic_muted and ui.state.muted
+        assert board.console.muted and board.console.level == ui.state.level == 50
+        assert board.console.brightness == ui.state.brightness == 1
         ui.press(event)
         ui.release(event)
         assert actions.badge == "OS: OFF"
+        ui.tick()
+        assert board.os_mask == 0
     finally:
         root.destroy()
         sampler.close()

@@ -36,7 +36,9 @@ def pin(name, mode=None, **kwargs):
 
 
 class Display:
-    """4 线 SPI，内置 ST7789 驱动。通过分行窗口写入 240×240 RGB565。"""
+    """4 线 SPI，内置 ST7789 驱动。240×240 RGB565 显存按 30 行窗口分片写入。"""
+
+    STRIP = 240 * 30 * 2
 
     def __init__(self):
         self.cs = pin("cs", value=1)
@@ -67,6 +69,7 @@ class Display:
             self.command(cmd, data)
             sleep_ms(delay)
         self.data = bytearray(240 * 240 * 2)
+        self.view = memoryview(self.data)
         self.fb = framebuf.FrameBuffer(self.data, 240, 240, framebuf.RGB565)
 
     def command(self, cmd, payload=b""):
@@ -80,8 +83,10 @@ class Display:
 
     def show(self):
         self.command(0x2A, b"\0\0\0\xef")
-        self.command(0x2B, b"\0\0\0\xef")
-        self.command(0x2C, self.data)
+        for y in range(0, 240, 30):
+            self.command(0x2B, bytes((0, y, 0, y + 29)))
+            offset = y * 240 * 2
+            self.command(0x2C, self.view[offset : offset + self.STRIP])
 
 
 # Shared with companion.protocol. Keep this section dependency-free on MicroPython.
@@ -132,7 +137,10 @@ def validate(obj):
     label = "".join(c if 32 <= ord(c) <= 126 else "?" for c in label[:10])
     if obj["mute_req"] is not None and type(obj["mute_req"]) is not bool:
         raise ValueError("invalid mute request")
-    return dict(
+    mask = obj.get("os_mask", 0)
+    if type(mask) is not int or not 0 <= mask <= 127:
+        raise ValueError("invalid os_mask")
+    frame = dict(
         v=1,
         type="telemetry",
         seq=number(obj["seq"], 0, 2147483647, True),
@@ -145,6 +153,9 @@ def validate(obj):
         ai_label=label,
         mute_req=obj["mute_req"],
     )
+    if "os_mask" in obj:
+        frame["os_mask"] = mask
+    return frame
 
 
 class LineReader:
@@ -366,6 +377,7 @@ class Device:
         self.send = send
         self.last_host = self.last_demo = self.last_switch_report = None
         self.demo_seq = 0
+        self.os_mask = 0
 
     def emit(self, name, value):
         try:
@@ -385,6 +397,7 @@ class Device:
                 self.emit("toggle_mute", int(self.console.switch))
                 self.last_switch_report = now
             self.last_host = now
+            self.os_mask = frame.get("os_mask", 0)
             self.last_demo = None
             self.console.link = "USB"
             if frame["mute_req"] is not None:
@@ -393,6 +406,7 @@ class Device:
         if self.last_host is not None and ticks_diff(now, self.last_host) <= 3000:
             return
         self.last_host = None
+        self.os_mask = 0
         self.console.link = "DEMO"
         self.console.remote_mute = False
         if self.last_demo is None or ticks_diff(now, self.last_demo) >= 125:
@@ -403,7 +417,12 @@ class Device:
     def input(self, name, value):
         if self.console.muted and name != "toggle_mute":
             return
-        self.console.event(name, value)
+        if (
+            self.last_host is None
+            or name == "toggle_mute"
+            or not (self.os_mask & (1 << EVENTS.index(name)))
+        ):
+            self.console.event(name, value)
         if self.last_host is not None:
             self.emit(name, value)
 

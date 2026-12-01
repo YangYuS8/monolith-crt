@@ -40,8 +40,13 @@ def query_gpu():
         return None
 
 
-def detect_activity(processes):
+def detect_activity(processes, gpu=None, blenders=None):
+    tools = ("blender", "codex", "python", "node")
+    if blenders is None:
+        blenders = {}
     counts = {}
+    live_blenders = {}
+    blender_cpu = 0.0
     for proc in processes:
         try:
             if proc.pid == os.getpid():
@@ -49,26 +54,40 @@ def detect_activity(processes):
             name = Path(proc.info["name"] or "").stem.lower()
         except (psutil.Error, OSError):
             continue
-        # Ignore unrelated executables with a coincidental substring.
-        for tool in ("blender", "codex", "python", "node"):
-            if name == tool or name.startswith(tool + "-"):
-                counts[tool] = counts.get(tool, 0) + 1
-                break
-    for tool in ("blender", "codex", "python", "node"):
+        # Match the executable or its hyphenated variants (e.g. codex-agent).
+        tool = name.partition("-")[0]
+        if tool not in tools:
+            continue
+        counts[tool] = counts.get(tool, 0) + 1
+        if tool == "blender":
+            # cpu_percent needs two samples on the same Process instance.
+            previous = blenders.get(proc.pid)
+            if previous == proc:  # psutil identity includes process start time
+                proc = previous
+            live_blenders[proc.pid] = proc
+            try:
+                blender_cpu += proc.cpu_percent(interval=None)
+            except (psutil.Error, OSError):
+                pass
+    blenders.clear()
+    blenders.update(live_blenders)
+    if blender_cpu < 25.0 and (gpu is None or gpu < 25.0):
+        counts.pop("blender", None)
+    for tool in tools:
         if tool in counts:
             label = tool.upper()
             if counts[tool] > 1:
                 counted = f"{label} x{counts[tool]}"
                 label = counted if len(counted) <= 10 else label + " 9+"
             return ("rendering" if tool == "blender" else "busy"), label
-    return "idle", "STANDBY"
+    return "idle", "IDLE"
 
 
 class Sampler:
     def __init__(self, demo=False, orca_probe=True):
         self.demo, self.seq = demo, 0
         self._stop = threading.Event()
-        self._extras = (None, "idle", "STANDBY")
+        self._extras = (None, "idle", "IDLE")
         self._worker = None
         self.probe = OrcaProbe() if orca_probe and not demo else None
         if not demo:
@@ -83,12 +102,14 @@ class Sampler:
             self._worker.start()
 
     def _scan(self):
+        blenders = {}
         while not self._stop.is_set():
+            gpu = query_gpu()
             try:
-                activity = detect_activity(psutil.process_iter(["name"]))
+                activity = detect_activity(psutil.process_iter(["name"]), gpu, blenders)
             except (psutil.Error, OSError):
-                activity = ("idle", "STANDBY")
-            self._extras = (query_gpu(), *activity)
+                activity = ("idle", "IDLE")
+            self._extras = (gpu, *activity)
             self._stop.wait(1)
 
     def sample(self):

@@ -56,16 +56,63 @@ def test_bad_gpu_value(monkeypatch):
 
 def test_activity_priority_and_self_exclusion():
     def proc(name, pid=-1):
-        return SimpleNamespace(info={"name": name}, pid=pid)
+        return SimpleNamespace(
+            info={"name": name}, pid=pid, cpu_percent=lambda interval: 0.0
+        )
 
     items = [proc("python.exe", os.getpid()), proc("NotBlender.exe")]
-    assert telemetry.detect_activity(items) == ("idle", "STANDBY")
+    assert telemetry.detect_activity(items, gpu=100) == ("idle", "IDLE")
     items += [proc("Codex.exe"), proc("codex-agent.exe")]
     assert telemetry.detect_activity(items) == ("busy", "CODEX x2")
-    assert telemetry.detect_activity(items + [proc("blender.exe")]) == (
+    items.append(proc("blender.exe"))
+    assert telemetry.detect_activity(items) == ("busy", "CODEX x2")
+    assert telemetry.detect_activity(items, gpu=25) == (
         "rendering",
         "BLENDER",
     )
+
+
+@pytest.mark.parametrize(
+    "cpu,gpu,workers,expected",
+    [
+        (12.4, None, 0, ("idle", "IDLE")),
+        (12.4, 24.9, 2, ("busy", "ORCA 2 WKR")),
+        (12.5, None, 2, ("rendering", "BLENDER x2")),
+        (0, 25.0, 2, ("rendering", "BLENDER x2")),
+    ],
+)
+def test_scan_reuses_processes_for_delta_cpu(monkeypatch, cpu, gpu, workers, expected):
+    class Process:
+        def __init__(self, pid):
+            self.info = {"name": "blender.exe"}
+            self.pid = pid
+            self.primed = False
+
+        def __eq__(self, other):
+            return isinstance(other, Process) and self.pid == other.pid
+
+        def cpu_percent(self, interval):
+            assert interval is None
+            result = cpu if self.primed else 0
+            self.primed = True
+            return result
+
+    sampler = telemetry.Sampler(demo=True)
+    sampler.demo = False
+    sampler._time = time.monotonic()
+    sampler._counter = telemetry.psutil.net_io_counters()
+    sampler.probe = SimpleNamespace(snapshot=lambda: SimpleNamespace(working=workers))
+    monkeypatch.setattr(
+        telemetry.psutil, "process_iter", lambda attrs: [Process(-1), Process(-2)]
+    )
+    monkeypatch.setattr(telemetry, "query_gpu", lambda: gpu)
+    passes = iter([False, False, True])
+    sampler._stop = SimpleNamespace(
+        is_set=lambda: next(passes), wait=lambda delay: None
+    )
+    sampler._scan()
+    frame = sampler.sample()
+    assert (frame["ai_state"], frame["ai_label"]) == expected
 
 
 def test_demo_determinism():

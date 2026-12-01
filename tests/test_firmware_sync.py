@@ -132,6 +132,39 @@ def test_gpio_map(board):
     )
 
 
+def test_input_routing_on_mask_change_and_watchdog(board):
+    output = io.StringIO()
+    device = board.Device(output.write)
+    frame = demo_frame(0)
+    device.step(100, encode(dict(frame, os_mask=127)))
+    device.input("wheel_delta", 1)
+    device.input("key2_long", 1)
+    device.input("toggle_mute", 1)
+    device.input("key1_short", 1)
+    assert device.console.muted and not device.console.hold
+    assert (device.console.level, device.console.brightness) == (50, 0)
+    assert [e["name"] for e in LineReader().feed(output.getvalue().encode())] == [
+        "toggle_mute",
+        "wheel_delta",
+        "key2_long",
+        "toggle_mute",
+    ]
+    device.input("toggle_mute", 0)
+    device.step(200, encode(frame))  # legacy host during a live connection
+    assert device.os_mask == 0
+    device.input("key2_long", 1)
+    assert device.console.brightness == 1
+    device.step(300, encode(dict(frame, os_mask=32)))
+    device.step(3300)
+    assert device.os_mask == 32
+    device.input("wheel_delta", 1)
+    assert device.console.level == 50
+    device.step(3301)
+    assert device.os_mask == 0 and device.console.link == "DEMO"
+    device.input("wheel_delta", 1)
+    assert device.console.level == 52
+
+
 def test_refresh_switch_state_after_host_restart(board):
     sent = []
     device = board.Device(sent.append)

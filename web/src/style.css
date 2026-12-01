@@ -417,7 +417,7 @@ dd {
 }
 .dock-fields {
   display: grid;
-  grid-template-columns: 1.3fr repeat(4, 1fr) 1.15fr;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
 }
 .dock-fields > div,
@@ -677,5 +677,146 @@ dd {
   }
   .pinout table {
     font-size: 12px;
+  }
+}
+
+.dock-head #sound {
+  margin-left: auto;
+}
+.dock-head #lamp {
+  background: #268d78;
+  box-shadow: 0 0 0 3px #268d781a;
+}
+.dock[data-locked='true'] #lamp {
+  background: #ed4d32;
+  box-shadow: 0 0 0 3px #ed4d3220;
+}
+.dock[data-locked='true'] #guard {
+  background: #9d311f;
+  color: white;
+}
+.dock-fields button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.dock-fields button:disabled,
+.signal-tools button:disabled,
+.bench button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.dock-fields .encoder,
+.signal-tools,
+.bench-tools,
+.signal-tools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.encoder button {
+  text-align: center;
+}
+.encoder #advance {
+  flex: 2;
+  white-space: nowrap;
+}
+.encoder button {
+  flex: 1;
+}
+.dock-fields kbd {
+  float: right;
+  color: var(--muted);
+  font:
+    11px Consolas,
+    monospace;
+}
+.dock-fields b {
+  float: none;
+}
+.signal-tools,
+.bench-tools {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.signal-tools {
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.signal-tools,
+.bench-tools,
+.bench summary small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.signal-tools .tint {
+  margin-left: auto;
+}
+.signal-tools select,
+.signal-tools button,
+.bench-tools button,
+.dock-head button {
+  padding: 4px 9px;
+  font-size: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.signal-tools button[aria-pressed='true'],
+.dock-head button[aria-pressed='true'],
+.bench-tools button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.tint input {
+  width: 27px;
+  height: 23px;
+  padding: 1px;
+  background: transparent;
+  border: 1px solid var(--line);
+}
+.bench {
+  border: 1px solid var(--line);
+  margin-top: 10px;
+}
+.bench summary {
+  cursor: pointer;
+  padding: 11px 18px;
+  font-size: 13px;
+}
+.bench summary small {
+  margin-left: 12px;
+  font-family: Consolas, monospace;
+}
+.bench-body {
+  padding: 0 18px 14px;
+}
+#serial-log {
+  height: 7em;
+  overflow: auto;
+  margin: 10px 0 0;
+  padding: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #171e20;
+  color: #a9dbcd;
+  font:
+    11px/1.5 Consolas,
+    monospace;
+}
+#serial-log:empty::before {
+  content: '等待数据帧…';
+  color: #a4aaa8;
+}
+@media (max-width: 760px) {
+  .dock-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .signal-tools .tint {
+    margin-left: 0;
+  }
+  .bench summary small {
+    font-size: 10px;
   }
 }

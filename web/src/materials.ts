@@ -16,7 +16,7 @@ function grain() {
   return map
 }
 
-export function materials(screen: T.Texture) {
+export function materials(screen: T.ShaderMaterial) {
   const bump = grain()
   const steel = { color: '#acaca2', metalness: 0.83, roughness: 0.36 }
   const finish: Record<string, T.MeshPhysicalMaterialParameters> = {
@@ -53,8 +53,7 @@ export function materials(screen: T.Texture) {
   }
   return (mesh: T.Mesh, part: string) => {
     const src = mesh.material as T.MeshStandardMaterial
-    if (src.name.includes('phosphor'))
-      return new T.MeshBasicMaterial({ map: screen, toneMapped: false })
+    if (src.name.includes('phosphor')) return screen
     const spec =
       part === 'thumbwheel'
         ? { color: '#414442', roughness: 0.6, metalness: 0.25 }

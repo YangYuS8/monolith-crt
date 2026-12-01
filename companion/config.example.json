@@ -1,0 +1,15 @@
+{
+  "actions": {
+    "enabled": false,
+    "volume_step": 2,
+    "bindings": {
+      "toggle_mute": "mic_mute",
+      "wheel_delta": "master_volume",
+      "key1_short": "hold_trace",
+      "key1_long": "reset_gain",
+      "key2_short": "cycle_timebase",
+      "key2_long": "cycle_brightness",
+      "wheel_press": "cycle_page"
+    }
+  }
+}

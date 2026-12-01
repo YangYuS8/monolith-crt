@@ -11,6 +11,8 @@ import psutil
 
 from firmware.main import demo_frame
 
+from .orca_probe import OrcaProbe
+
 
 def query_gpu():
     command = [
@@ -48,27 +50,33 @@ def detect_activity(processes):
         except (psutil.Error, OSError):
             continue
         # Ignore unrelated executables with a coincidental substring.
-        for tool in ("blender", "codex", "orca", "python", "node"):
+        for tool in ("blender", "codex", "python", "node"):
             if name == tool or name.startswith(tool + "-"):
                 counts[tool] = counts.get(tool, 0) + 1
                 break
-    for tool in ("blender", "codex", "orca", "python", "node"):
+    for tool in ("blender", "codex", "python", "node"):
         if tool in counts:
-            label = tool.upper() + (" x%d" % counts[tool] if counts[tool] > 1 else "")
-            return ("rendering" if tool == "blender" else "busy"), label[:10]
+            label = tool.upper()
+            if counts[tool] > 1:
+                counted = f"{label} x{counts[tool]}"
+                label = counted if len(counted) <= 10 else label + " 9+"
+            return ("rendering" if tool == "blender" else "busy"), label
     return "idle", "STANDBY"
 
 
 class Sampler:
-    def __init__(self, demo=False):
+    def __init__(self, demo=False, orca_probe=True):
         self.demo, self.seq = demo, 0
         self._stop = threading.Event()
         self._extras = (None, "idle", "STANDBY")
         self._worker = None
+        self.probe = OrcaProbe() if orca_probe and not demo else None
         if not demo:
             psutil.cpu_percent()
             self._counter = psutil.net_io_counters()
             self._time = time.monotonic()
+            if self.probe:
+                self.probe.start()
             self._worker = threading.Thread(
                 target=self._scan, daemon=True, name="activity-sampler"
             )
@@ -94,6 +102,14 @@ class Sampler:
         tx = max(0, counter.bytes_sent - self._counter.bytes_sent)
         self._time, self._counter = now, counter
         gpu, state, label = self._extras
+        working = self.probe.snapshot().working if self.probe else 0
+        if state == "rendering" and label == "BLENDER":
+            label = "BLENDER x1"
+        elif state != "rendering" and working:
+            state = "busy"
+            label = f"ORCA {working} WKR" if working < 10 else "ORCA BUSY"
+        elif state == "idle":
+            label = "IDLE"
         return dict(
             v=1,
             type="telemetry",
@@ -110,5 +126,7 @@ class Sampler:
 
     def close(self):
         self._stop.set()
+        if self.probe:
+            self.probe.close()
         if self._worker:
             self._worker.join(timeout=2)

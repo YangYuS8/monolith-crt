@@ -9,8 +9,10 @@ import queue
 import time
 from functools import lru_cache
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from .actions import ActionEngine
+from .config import parse_hotkey
 from .display_renderer import font, render
 
 SIZE = (1200, 936)
@@ -19,6 +21,7 @@ CRT = (X + 638 - 139, Y + 280 - 139)
 AMBER, CYAN, RED = "#ffb000", "#4ce0ff", "#ff5835"
 PAPER, INK = "#e7e5df", "#222626"
 CONTROL_BOXES = {
+    "os_link": (444, 35, 756, 83),
     "toggle_mute": (559, 120, 727, 207),
     "key1": (779, 155, 889, 200),
     "key2": (899, 155, 1009, 200),
@@ -183,22 +186,61 @@ def chassis():
     key(d, 839, False)
     key(d, 959, True)
     d.line((55, 821, 1145, 821), fill="#a9afa7")
-    for x, keycap, name, secondary in (
-        (56, "SPACE", "Safety guard", "Engage mute"),
-        (338, "1", "Hold trace", "Long press resets gain"),
-        (618, "2", "Timebase", "Long press dims CRT"),
-        (915, "↑ ↓", "Gain", "Enter changes page"),
-    ):
-        d.rounded_rectangle((x, 845, x + 56, 871), radius=4, outline="#949c93")
-        label(d, (x + 28, 851), keycap, 14, INK, True, True, "mt")
-        label(d, (x + 68, 846), name, 18, INK, True)
-        label(d, (x + 68, 877), secondary, 14, "#59635c")
     return image
 
 
-def faceplate(state, guard=None):
+def control_legend(d, actions):
+    rows = [
+        ("Safety guard", "Engage mute"),
+        ("Hold trace", "Long press resets gain"),
+        ("Timebase", "Long press dims CRT"),
+        ("Gain", "Enter changes page"),
+    ]
+    if actions and actions.enabled:
+        bindings = actions.config.bindings
+
+        def title(key):
+            return bindings[key].removeprefix("hotkey:").replace("_", " ").capitalize()
+
+        rows = [
+            ("Safety guard", title("toggle_mute")),
+            (title("key1_short"), "Hold · " + title("key1_long")),
+            (title("key2_short"), "Hold · " + title("key2_long")),
+            (title("wheel_delta"), "Enter · " + title("wheel_press")),
+        ]
+    for (x, keycap), (name, secondary) in zip(
+        ((56, "SPACE"), (338, "1"), (618, "2"), (915, "↑ ↓")), rows
+    ):
+        d.rounded_rectangle((x, 845, x + 56, 871), radius=4, outline="#949c93")
+        label(d, (x + 28, 851), keycap, 14, INK, True, True, "mt")
+        width = (1145 - x - 68) if x == 915 else 202
+        for text, y, size, bold in ((name, 846, 18, True), (secondary, 877, 14, False)):
+            while size > 10 and d.textlength(text, font=font(size, bold)) > width:
+                size -= 1
+            label(d, (x + 68, y), text, size, INK if bold else "#59635c", bold)
+
+
+@lru_cache(maxsize=1)
+def link_font():
+    try:
+        return ImageFont.truetype("msyh.ttc", 19)
+    except OSError:
+        return None
+
+
+def faceplate(state, guard=None, actions=None):
     image = chassis().copy()
     d = ImageDraw.Draw(image)
+    control_legend(d, actions)
+    enabled = actions and actions.enabled
+    badge = actions.badge if actions else "OS: OFF"
+    d.rounded_rectangle(CONTROL_BOXES["os_link"], radius=24, outline="#879088", width=2)
+    d.ellipse((461, 53, 473, 65), fill="#277257" if enabled else "#838a82")
+    if link_font():
+        d.text((486, 59), "OS 联动", font=link_font(), fill=INK, anchor="lm")
+    else:
+        label(d, (486, 59), "OS link", 19, INK, anchor="lm")
+    label(d, (733, 59), badge, 18, INK, True, True, "rm")
     guard = float(state.muted) if guard is None else guard
     lamp = RED if state.muted else (AMBER if state.page == 0 else CYAN)
     # Localized LED diffusion behind the smoked polycarbonate.
@@ -234,12 +276,14 @@ def faceplate(state, guard=None):
 
 
 class Simulator:
-    def __init__(self, root, state, sampler, bridge=None):
+    def __init__(self, root, state, sampler, bridge=None, actions=None):
         import tkinter as tk
 
         from PIL import ImageTk
 
         self.photo_type = ImageTk.PhotoImage
+        self.actions = actions or ActionEngine()
+        self.sent_keys = {}
         self.root, self.state, self.sampler, self.bridge = root, state, sampler, bridge
         self.guard = 0.0
         self.pressed = None
@@ -270,14 +314,36 @@ class Simulator:
     def invalidate(self, _):
         self.dirty = True
 
-    def action(self, name, value=1):
-        if name == "toggle_mute":
-            self.state.remote_mute = not self.state.remote_mute
+    def action(self, name, value=1, *, physical=False):
+        if name == "os_link":
+            self.actions.enabled = not self.actions.enabled
+            self.actions.last_guard = None
+            self.actions.error = None
+            if self.actions.enabled and self.state.muted:
+                self.actions.dispatch(
+                    self.state, "toggle_mute", self.state.switch, physical=True
+                )
         else:
-            self.state.event(name, value)
+            binding = self.actions.config.bindings[name]
+            if (
+                self.actions.enabled
+                and not self.state.muted
+                and binding.startswith("hotkey:")
+                and self.root.focus_displayof() is not None
+            ):
+                # Several USB events can arrive before Tk processes the injected keypresses.
+                vk = parse_hotkey(binding.removeprefix("hotkey:"))[-1]
+                deadline, pending = self.sent_keys.get(vk, (0, 0))
+                now = time.monotonic()
+                self.sent_keys[vk] = (now + 0.5, pending + 1 if now < deadline else 1)
+            self.actions.dispatch(self.state, name, value, physical=physical)
         self.dirty = True
 
     def keypress(self, e):
+        deadline, pending = self.sent_keys.get(e.keycode, (0, 0))
+        if pending and deadline > time.monotonic():
+            self.sent_keys[e.keycode] = (deadline, pending - 1)
+            return
         key = e.keysym
         if e.keycode in self.keyboard_down and key not in ("Up", "Down"):
             return
@@ -326,6 +392,7 @@ class Simulator:
             linked = self.bridge.connected.is_set()
             if self.had_link and not linked:
                 self.state.switch = False
+                self.actions.last_guard = None
                 self.dirty = True
             self.had_link = linked
             while True:
@@ -333,8 +400,7 @@ class Simulator:
                     event = self.bridge.events.get_nowait()
                 except queue.Empty:
                     break
-                self.state.event(event["name"], event["value"])
-                self.dirty = True
+                self.action(event["name"], event["value"], physical=True)
         if now - self.last_sample >= 0.125:
             f = self.sampler.sample()
             if self.bridge:
@@ -363,7 +429,9 @@ class Simulator:
         self.scale = min(w / SIZE[0], h / SIZE[1])
         size = tuple(max(1, round(n * self.scale)) for n in SIZE)
         self.offset = ((w - size[0]) // 2, (h - size[1]) // 2)
-        image = faceplate(self.state, self.guard).resize(size, Image.Resampling.LANCZOS)
+        image = faceplate(self.state, self.guard, self.actions).resize(
+            size, Image.Resampling.LANCZOS
+        )
         self.photo = self.photo_type(image)
         self.canvas.coords(self.picture, *self.offset)
         self.canvas.itemconfigure(self.picture, image=self.photo)

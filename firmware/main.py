@@ -497,6 +497,18 @@ def palette_for(brightness):
 
 
 def run():
+    try:
+        from micropython import kbd_intr
+    except ImportError:
+        return _run_device()
+    try:
+        kbd_intr(-1)
+        return _run_device()
+    finally:
+        kbd_intr(3)
+
+
+def _run_device():
     device = Device(sys.stdout.write)
     inputs = Inputs(device)
     usb = USBInput(sys.stdin)

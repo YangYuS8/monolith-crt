@@ -1,0 +1,340 @@
+[
+  {
+    "id": "shell_left_smoked",
+    "label": "烟透左舱",
+    "role": "保护主板，透过前窗观察电路和舱灯。",
+    "spec": "透明黑树脂 · 2.2 mm 壁厚，前窗抛光",
+    "price": "¥80–220 / 七件树脂打样合计",
+    "printed": true,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      -0.053,
+      0.003,
+      0.02
+    ],
+    "dimensions": [
+      43.7000001,
+      27.250000200000006,
+      56.0000002
+    ],
+    "volume": 12243.937300661402,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "shell_right_main",
+    "label": "主机壳体",
+    "role": "整合屏罩、滚轮开口和顶板导向槽。",
+    "spec": "高韧树脂 · 细哑面，保留遮光罩边缘",
+    "price": "¥80–220 / 七件树脂打样合计",
+    "printed": true,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "dimensions": [
+      54.000000199999995,
+      32.7500002,
+      61.5000001
+    ],
+    "volume": 14282.556234206975,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "shell_back_plate",
+    "label": "后置服务盖",
+    "role": "连同底托支撑整机，四枚 M2 螺钉固定。",
+    "spec": "PA12 或韧性树脂 · 脚垫槽朝下",
+    "price": "¥80–220 / 七件树脂打样合计",
+    "printed": true,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      0.055,
+      0.014,
+      -0.07
+    ],
+    "dimensions": [
+      96.00000019999999,
+      27.000000200000002,
+      56.0000002
+    ],
+    "volume": 13405.268311718337,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "thumbwheel",
+    "label": "侧置滚轮",
+    "role": "通过 D 形孔驱动 EC11 编码器。",
+    "spec": "韧性树脂 · 80 齿，D 孔避漆",
+    "price": "¥80–220 / 七件树脂打样合计",
+    "printed": true,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      0.036,
+      0.005,
+      0.005
+    ],
+    "dimensions": [
+      6.5,
+      23.994196906487616,
+      23.994196906487616
+    ],
+    "volume": 2637.856520817352,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "toggle_guard_orange",
+    "label": "安全保护盖",
+    "role": "双耳绕顶板销轴翻开，露出静音拨杆。",
+    "spec": "信号橙韧性树脂 · 1.3 mm 耳壁",
+    "price": "¥80–220 / 七件树脂打样合计",
+    "printed": true,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      -0.007,
+      0.042,
+      0.002
+    ],
+    "dimensions": [
+      13.7419002643366,
+      8.400000000000004,
+      12.658967497198859
+    ],
+    "volume": 322.24406875281375,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "key_1_ridged",
+    "label": "横纹键帽",
+    "role": "横向脊纹为第一枚轻触开关提供触觉定位。",
+    "spec": "哑光韧性树脂 · 横纹朝上",
+    "price": "¥80–220 / 七件树脂打样合计",
+    "printed": true,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      -0.001,
+      0.031,
+      -0.002
+    ],
+    "dimensions": [
+      11.400000000000006,
+      10.700000000000001,
+      4.95000000000001
+    ],
+    "volume": 423.25247751101887,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "key_2_dotted",
+    "label": "点阵键帽",
+    "role": "点阵键面区分第二路输入，裙边限制行程。",
+    "spec": "哑光韧性树脂 · 单边余量 0.35 mm",
+    "price": "¥80–220 / 七件树脂打样合计",
+    "printed": true,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      0.01,
+      0.026,
+      -0.003
+    ],
+    "dimensions": [
+      11.400000000000006,
+      10.700000000000001,
+      4.95000000000001
+    ],
+    "volume": 417.23118307487493,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "esp32s3_board",
+    "label": "ESP32-S3 主板",
+    "role": "左舱控制核心，处理旋钮、屏幕与灯光信号。",
+    "spec": "LOLIN S3 MINI · Type-C · 参考 PCB 34 × 26 mm",
+    "price": "¥25–45 / 块",
+    "printed": false,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      -0.026,
+      0.032,
+      -0.011
+    ],
+    "dimensions": [
+      35.75,
+      5.3,
+      26.0
+    ],
+    "volume": null,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "st7789_display_1_54",
+    "label": "ST7789 显示屏",
+    "role": "嵌入前罩，显示示波与遥测画面。",
+    "spec": "1.54″ IPS · 240 × 240 · SPI",
+    "price": "¥20–50 / 块",
+    "printed": false,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      -0.02,
+      0.023,
+      -0.039
+    ],
+    "dimensions": [
+      32.0,
+      7.15,
+      44.0
+    ],
+    "volume": null,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "ec11_encoder",
+    "label": "EC11 编码器",
+    "role": "读取滚轮增量和轴向按压。",
+    "spec": "Ø6 mm D 轴 · 0.7 mm 按压避空",
+    "price": "¥4–15 / 只",
+    "printed": false,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      0.035,
+      0.022,
+      -0.028
+    ],
+    "dimensions": [
+      14.45,
+      13.2,
+      13.5
+    ],
+    "volume": null,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "mts102_toggle",
+    "label": "MTS-102 拨杆",
+    "role": "保持式拨杆切换设备静音状态。",
+    "spec": "SPDT ON-ON · M6 套筒 · 三脚",
+    "price": "¥2–6 / 只",
+    "printed": false,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      0.003,
+      0.023,
+      -0.002
+    ],
+    "dimensions": [
+      12.5,
+      8.15,
+      23.8981
+    ],
+    "volume": null,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "tact_switches_2x",
+    "label": "双轻触开关",
+    "role": "接收两个键帽的独立输入。",
+    "spec": "6 × 6 × 5 mm · 四脚直插 × 2",
+    "price": "¥0.60–2 / 两只",
+    "printed": false,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      0.0,
+      0.014,
+      -0.012
+    ],
+    "dimensions": [
+      20.0,
+      8.0,
+      6.6
+    ],
+    "volume": null,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  },
+  {
+    "id": "ws2812_backlight",
+    "label": "WS2812 舱灯",
+    "role": "点亮烟透主板舱，指示设备状态。",
+    "spec": "WS2812B · 5050 RGB · 5 V",
+    "price": "¥1–5 / 块",
+    "printed": false,
+    "assembled": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "delta": [
+      -0.035,
+      0.038,
+      -0.032
+    ],
+    "dimensions": [
+      9.0,
+      3.05,
+      8.0
+    ],
+    "volume": null,
+    "zeroInterference": true,
+    "checkedPairs": 12
+  }
+]

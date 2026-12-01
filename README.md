@@ -2,7 +2,7 @@
 
 > **MIT License** · ESP32-S3 · build123d · Blender 5.3 · Three.js · MicroPython
 >
-> [3D 交互展厅](https://yangyus8.top/monolith-crt/) · [1080p 产品短片](renders/monolith_crt_2a_trailer.mp4) · [Windows 实时仿真器](companion/README.md) · [USB 串口协议](firmware/protocol.md)
+> [3D 交互展厅](https://yangyus8.top/monolith-crt/) · [1080p 产品短片](renders/monolith_crt_2a_trailer.mp4) · [Windows 实时仿真器](companion/README.md) · [USB 串口协议](firmware/protocol.md) · [架构与设计决策](docs/ARCHITECTURE.md) · [Agent 协作规范](AGENTS.md)
 
 ![2A 装配主视图](renders/01_hero_2a.webp)
 
@@ -115,6 +115,10 @@ LOLIN 实板为 **34.3 × 25.4 mm**，板上天线、芯片封装和针排外观
 首条命令生成 7 份打印 STEP、7 份 STL、整机 STEP、6 份电子参考 STL、材质分区索引与检查 JSON。第二条独立重建并复检。查看报告的 `passed`、每件 `solids/closed/valid` 以及两组 `intersections_mm3`。数字验收覆盖模型中的零件；线束弯折、涂层厚度、商家公差和拧紧后的受力需要实物试装。
 
 Blender 的材质、灯光、动作和四台相机均保存在 [monolith_crt_2a.blend](renders/monolith_crt_2a.blend)。停在第 1 帧可看装配态，播放时 Hero 相机随拆解拉远，第 60 帧也可单独使用 Exploded 相机。四张展示图与完整文件索引见 [DELIVERY.md](DELIVERY.md)。
+
+## 工程架构与开发者文档
+
+参与开发或交接给 AI Agent 时，从 [Agent 协作规范](AGENTS.md) 查找源码和验收命令，从 [架构与设计决策](docs/ARCHITECTURE.md) 查阅跨模块契约与实板验证边界。
 
 ## 开源协议
 

@@ -1,0 +1,386 @@
+{
+  "unit": "mm",
+  "native": {
+    "parts": {
+      "shell_left_smoked": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 12243.937300661402,
+        "bbox_mm": [
+          43.7000001,
+          27.250000200000006,
+          56.0000002
+        ]
+      },
+      "shell_right_main": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 14282.556234206975,
+        "bbox_mm": [
+          54.000000199999995,
+          32.7500002,
+          61.5000001
+        ]
+      },
+      "shell_back_plate": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 13405.268311718337,
+        "bbox_mm": [
+          96.00000019999999,
+          27.000000200000002,
+          56.0000002
+        ]
+      },
+      "thumbwheel": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 2637.856520817352,
+        "bbox_mm": [
+          6.5,
+          23.994196906487616,
+          23.994196906487616
+        ]
+      },
+      "toggle_guard_orange": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 322.24406875281375,
+        "bbox_mm": [
+          13.7419002643366,
+          8.400000000000004,
+          12.658967497198859
+        ]
+      },
+      "key_1_ridged": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 423.25247751101887,
+        "bbox_mm": [
+          11.400000000000006,
+          10.700000000000001,
+          4.95000000000001
+        ]
+      },
+      "key_2_dotted": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 417.23118307487493,
+        "bbox_mm": [
+          11.400000000000006,
+          10.700000000000001,
+          4.95000000000001
+        ]
+      }
+    },
+    "intersections_mm3": {
+      "shell_left_smoked / shell_right_main": 0.0,
+      "shell_left_smoked / shell_back_plate": 0.0,
+      "shell_left_smoked / thumbwheel": 0.0,
+      "shell_left_smoked / toggle_guard_orange": 0.0,
+      "shell_left_smoked / key_1_ridged": 0.0,
+      "shell_left_smoked / key_2_dotted": 0.0,
+      "shell_left_smoked / esp32s3_board": 0.0,
+      "shell_left_smoked / st7789_display_1_54": 0.0,
+      "shell_left_smoked / ec11_encoder": 0.0,
+      "shell_left_smoked / mts102_toggle": 0.0,
+      "shell_left_smoked / tact_switches_2x": 0.0,
+      "shell_left_smoked / ws2812_backlight": 0.0,
+      "shell_right_main / shell_back_plate": 0.0,
+      "shell_right_main / thumbwheel": 0.0,
+      "shell_right_main / toggle_guard_orange": 0.0,
+      "shell_right_main / key_1_ridged": 0.0,
+      "shell_right_main / key_2_dotted": 0.0,
+      "shell_right_main / esp32s3_board": 0.0,
+      "shell_right_main / st7789_display_1_54": 0.0,
+      "shell_right_main / ec11_encoder": 0.0,
+      "shell_right_main / mts102_toggle": 0.0,
+      "shell_right_main / tact_switches_2x": 0.0,
+      "shell_right_main / ws2812_backlight": 0.0,
+      "shell_back_plate / thumbwheel": 0.0,
+      "shell_back_plate / toggle_guard_orange": 0.0,
+      "shell_back_plate / key_1_ridged": 0.0,
+      "shell_back_plate / key_2_dotted": 0.0,
+      "shell_back_plate / esp32s3_board": 0.0,
+      "shell_back_plate / st7789_display_1_54": 0.0,
+      "shell_back_plate / ec11_encoder": 0.0,
+      "shell_back_plate / mts102_toggle": 0.0,
+      "shell_back_plate / tact_switches_2x": 0.0,
+      "shell_back_plate / ws2812_backlight": 0.0,
+      "thumbwheel / toggle_guard_orange": 0.0,
+      "thumbwheel / key_1_ridged": 0.0,
+      "thumbwheel / key_2_dotted": 0.0,
+      "thumbwheel / esp32s3_board": 0.0,
+      "thumbwheel / st7789_display_1_54": 0.0,
+      "thumbwheel / ec11_encoder": 0.0,
+      "thumbwheel / mts102_toggle": 0.0,
+      "thumbwheel / tact_switches_2x": 0.0,
+      "thumbwheel / ws2812_backlight": 0.0,
+      "toggle_guard_orange / key_1_ridged": 0.0,
+      "toggle_guard_orange / key_2_dotted": 0.0,
+      "toggle_guard_orange / esp32s3_board": 0.0,
+      "toggle_guard_orange / st7789_display_1_54": 0.0,
+      "toggle_guard_orange / ec11_encoder": 0.0,
+      "toggle_guard_orange / mts102_toggle": 0.0,
+      "toggle_guard_orange / tact_switches_2x": 0.0,
+      "toggle_guard_orange / ws2812_backlight": 0.0,
+      "key_1_ridged / key_2_dotted": 0.0,
+      "key_1_ridged / esp32s3_board": 0.0,
+      "key_1_ridged / st7789_display_1_54": 0.0,
+      "key_1_ridged / ec11_encoder": 0.0,
+      "key_1_ridged / mts102_toggle": 0.0,
+      "key_1_ridged / tact_switches_2x": 0.0,
+      "key_1_ridged / ws2812_backlight": 0.0,
+      "key_2_dotted / esp32s3_board": 0.0,
+      "key_2_dotted / st7789_display_1_54": 0.0,
+      "key_2_dotted / ec11_encoder": 0.0,
+      "key_2_dotted / mts102_toggle": 0.0,
+      "key_2_dotted / tact_switches_2x": 0.0,
+      "key_2_dotted / ws2812_backlight": 0.0,
+      "esp32s3_board / st7789_display_1_54": 0.0,
+      "esp32s3_board / ec11_encoder": 0.0,
+      "esp32s3_board / mts102_toggle": 0.0,
+      "esp32s3_board / tact_switches_2x": 0.0,
+      "esp32s3_board / ws2812_backlight": 0.0,
+      "st7789_display_1_54 / ec11_encoder": 0.0,
+      "st7789_display_1_54 / mts102_toggle": 0.0,
+      "st7789_display_1_54 / tact_switches_2x": 0.0,
+      "st7789_display_1_54 / ws2812_backlight": 0.0,
+      "ec11_encoder / mts102_toggle": 0.0,
+      "ec11_encoder / tact_switches_2x": 0.0,
+      "ec11_encoder / ws2812_backlight": 0.0,
+      "mts102_toggle / tact_switches_2x": 0.0,
+      "mts102_toggle / ws2812_backlight": 0.0,
+      "tact_switches_2x / ws2812_backlight": 0.0
+    },
+    "motion_intersections_mm3": {
+      "guard_at_0_degrees": 0.0,
+      "guard_at_-10_degrees": 0.0,
+      "guard_at_-25_degrees": 0.0,
+      "guard_at_-45_degrees": 0.0,
+      "guard_at_-75_degrees": 0.0,
+      "guard_at_-90_degrees": 0.0,
+      "guard_at_-113.0_degrees": 0.0,
+      "wheel_full_press": 0.0,
+      "rear_screw_gauge_4.4_4.4": 0.0,
+      "rear_screw_gauge_4.4_51.6": 0.0,
+      "rear_screw_gauge_91.6_4.4": 0.0,
+      "rear_screw_gauge_91.6_51.6": 0.0
+    },
+    "passed": true
+  },
+  "step": {
+    "parts": {
+      "shell_left_smoked": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 12243.937300661144,
+        "bbox_mm": [
+          43.700000100000004,
+          27.250000200000002,
+          56.0000002
+        ]
+      },
+      "shell_right_main": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 14282.556233165005,
+        "bbox_mm": [
+          54.000000199999995,
+          32.7500002,
+          61.5000001
+        ]
+      },
+      "shell_back_plate": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 13405.268311718306,
+        "bbox_mm": [
+          96.00000019999999,
+          27.000000200000002,
+          56.0000002
+        ]
+      },
+      "thumbwheel": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 2637.8565208172645,
+        "bbox_mm": [
+          6.5,
+          23.994196906488,
+          23.994196906488
+        ]
+      },
+      "toggle_guard_orange": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 322.2440687528247,
+        "bbox_mm": [
+          13.741900264335918,
+          8.4,
+          12.658967497199036
+        ]
+      },
+      "key_1_ridged": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 423.2524775110217,
+        "bbox_mm": [
+          11.400000000000006,
+          10.700000000000001,
+          4.949999999999996
+        ]
+      },
+      "key_2_dotted": {
+        "valid": true,
+        "closed": true,
+        "solids": 1,
+        "volume_mm3": 417.2311830748778,
+        "bbox_mm": [
+          11.400000000000006,
+          10.700000000000001,
+          4.949999999999996
+        ]
+      }
+    },
+    "intersections_mm3": {
+      "shell_left_smoked / shell_right_main": 0.0,
+      "shell_left_smoked / shell_back_plate": 0.0,
+      "shell_left_smoked / thumbwheel": 0.0,
+      "shell_left_smoked / toggle_guard_orange": 0.0,
+      "shell_left_smoked / key_1_ridged": 0.0,
+      "shell_left_smoked / key_2_dotted": 0.0,
+      "shell_left_smoked / esp32s3_board": 0.0,
+      "shell_left_smoked / st7789_display_1_54": 0.0,
+      "shell_left_smoked / ec11_encoder": 0.0,
+      "shell_left_smoked / mts102_toggle": 0.0,
+      "shell_left_smoked / tact_switches_2x": 0.0,
+      "shell_left_smoked / ws2812_backlight": 0.0,
+      "shell_right_main / shell_back_plate": 0.0,
+      "shell_right_main / thumbwheel": 0.0,
+      "shell_right_main / toggle_guard_orange": 0.0,
+      "shell_right_main / key_1_ridged": 0.0,
+      "shell_right_main / key_2_dotted": 0.0,
+      "shell_right_main / esp32s3_board": 0.0,
+      "shell_right_main / st7789_display_1_54": 0.0,
+      "shell_right_main / ec11_encoder": 0.0,
+      "shell_right_main / mts102_toggle": 0.0,
+      "shell_right_main / tact_switches_2x": 0.0,
+      "shell_right_main / ws2812_backlight": 0.0,
+      "shell_back_plate / thumbwheel": 0.0,
+      "shell_back_plate / toggle_guard_orange": 0.0,
+      "shell_back_plate / key_1_ridged": 0.0,
+      "shell_back_plate / key_2_dotted": 0.0,
+      "shell_back_plate / esp32s3_board": 0.0,
+      "shell_back_plate / st7789_display_1_54": 0.0,
+      "shell_back_plate / ec11_encoder": 0.0,
+      "shell_back_plate / mts102_toggle": 0.0,
+      "shell_back_plate / tact_switches_2x": 0.0,
+      "shell_back_plate / ws2812_backlight": 0.0,
+      "thumbwheel / toggle_guard_orange": 0.0,
+      "thumbwheel / key_1_ridged": 0.0,
+      "thumbwheel / key_2_dotted": 0.0,
+      "thumbwheel / esp32s3_board": 0.0,
+      "thumbwheel / st7789_display_1_54": 0.0,
+      "thumbwheel / ec11_encoder": 0.0,
+      "thumbwheel / mts102_toggle": 0.0,
+      "thumbwheel / tact_switches_2x": 0.0,
+      "thumbwheel / ws2812_backlight": 0.0,
+      "toggle_guard_orange / key_1_ridged": 0.0,
+      "toggle_guard_orange / key_2_dotted": 0.0,
+      "toggle_guard_orange / esp32s3_board": 0.0,
+      "toggle_guard_orange / st7789_display_1_54": 0.0,
+      "toggle_guard_orange / ec11_encoder": 0.0,
+      "toggle_guard_orange / mts102_toggle": 0.0,
+      "toggle_guard_orange / tact_switches_2x": 0.0,
+      "toggle_guard_orange / ws2812_backlight": 0.0,
+      "key_1_ridged / key_2_dotted": 0.0,
+      "key_1_ridged / esp32s3_board": 0.0,
+      "key_1_ridged / st7789_display_1_54": 0.0,
+      "key_1_ridged / ec11_encoder": 0.0,
+      "key_1_ridged / mts102_toggle": 0.0,
+      "key_1_ridged / tact_switches_2x": 0.0,
+      "key_1_ridged / ws2812_backlight": 0.0,
+      "key_2_dotted / esp32s3_board": 0.0,
+      "key_2_dotted / st7789_display_1_54": 0.0,
+      "key_2_dotted / ec11_encoder": 0.0,
+      "key_2_dotted / mts102_toggle": 0.0,
+      "key_2_dotted / tact_switches_2x": 0.0,
+      "key_2_dotted / ws2812_backlight": 0.0,
+      "esp32s3_board / st7789_display_1_54": 0.0,
+      "esp32s3_board / ec11_encoder": 0.0,
+      "esp32s3_board / mts102_toggle": 0.0,
+      "esp32s3_board / tact_switches_2x": 0.0,
+      "esp32s3_board / ws2812_backlight": 0.0,
+      "st7789_display_1_54 / ec11_encoder": 0.0,
+      "st7789_display_1_54 / mts102_toggle": 0.0,
+      "st7789_display_1_54 / tact_switches_2x": 0.0,
+      "st7789_display_1_54 / ws2812_backlight": 0.0,
+      "ec11_encoder / mts102_toggle": 0.0,
+      "ec11_encoder / tact_switches_2x": 0.0,
+      "ec11_encoder / ws2812_backlight": 0.0,
+      "mts102_toggle / tact_switches_2x": 0.0,
+      "mts102_toggle / ws2812_backlight": 0.0,
+      "tact_switches_2x / ws2812_backlight": 0.0
+    },
+    "motion_intersections_mm3": {
+      "guard_at_0_degrees": 0.0,
+      "guard_at_-10_degrees": 0.0,
+      "guard_at_-25_degrees": 0.0,
+      "guard_at_-45_degrees": 0.0,
+      "guard_at_-75_degrees": 0.0,
+      "guard_at_-90_degrees": 0.0,
+      "guard_at_-113.0_degrees": 0.0,
+      "wheel_full_press": 0.0,
+      "rear_screw_gauge_4.4_4.4": 0.0,
+      "rear_screw_gauge_4.4_51.6": 0.0,
+      "rear_screw_gauge_91.6_4.4": 0.0,
+      "rear_screw_gauge_91.6_51.6": 0.0
+    },
+    "passed": true
+  },
+  "stl": {
+    "shell_left_smoked": {
+      "triangles": 1396,
+      "all_edges_have_two_faces": true
+    },
+    "shell_right_main": {
+      "triangles": 9722,
+      "all_edges_have_two_faces": true
+    },
+    "shell_back_plate": {
+      "triangles": 4796,
+      "all_edges_have_two_faces": true
+    },
+    "thumbwheel": {
+      "triangles": 1892,
+      "all_edges_have_two_faces": true
+    },
+    "toggle_guard_orange": {
+      "triangles": 1768,
+      "all_edges_have_two_faces": true
+    },
+    "key_1_ridged": {
+      "triangles": 3812,
+      "all_edges_have_two_faces": true
+    },
+    "key_2_dotted": {
+      "triangles": 10124,
+      "all_edges_have_two_faces": true
+    }
+  },
+  "passed": true
+}

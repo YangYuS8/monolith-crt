@@ -2,3 +2,4 @@ psutil>=5.9
 pyserial>=3.5
 Pillow>=10.1
 pytest>=7.4
+pycaw>=20260927; sys_platform == "win32"

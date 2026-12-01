@@ -31,7 +31,35 @@ py -3.11 -m venv .venv
 | 滚动鼠标滚轮 | ↑ / ↓ | 每格调整 2 级显示增益，范围 0–100。 |
 | 点击机身右侧滚轮或按鼠标中键 | Enter | 在 SCOPE、SYSTEM、AI 三页间切换。 |
 
-两个键帽都支持按住至少 650 ms 后松手触发长按。静音锁适用于面板控制。增益作用于示波图，Windows 音频设置独立于本机面板。
+两个键帽都支持按住至少 650 ms 后松手触发长按。上表是关闭 OS 联动时的行为。锁定时，面板只接受解锁操作。
+
+## Windows 系统动作联动
+
+从仓库根目录运行下列命令可用默认绑定联动实体开关与 Windows 音频。仅使用桌面模拟器时可省略 `--serial auto`。
+
+```powershell
+.\.venv\Scripts\python -m companion.app --enable-actions --serial auto
+```
+
+默认关闭联动。点击窗口顶部「OS 联动」可在本次运行中切换，底部快捷键说明同步更新。`OS: MIC+VOL` 表示拨杆控制默认录音设备的静音状态，滚轮每格调整默认播放设备 2 个百分点。实体或桌面拨杆锁定时静音，两个锁都释放时解除静音。连接板子后的首次拨杆报告会同步 Windows 状态。关闭联动后，音量和静音保持在最后一次设定值。`OS: ERROR` 表示动作执行失败，终端会给出原因，可检查默认音频设备或 Windows 依赖。
+
+需要自定义时，复制示例并编辑本地配置。也可用 `--config 路径` 指定其他文件。文件缺失时使用默认值，内容错误时启动命令会指出问题。
+
+```powershell
+Copy-Item companion/config.example.json companion/config.json
+```
+
+| 配置项 | 可选值 |
+| --- | --- |
+| `actions.enabled` | `true` 启动时开启联动，默认 `false`。`--enable-actions` 可临时开启。 |
+| `actions.volume_step` | 1 至 10 的整数，每个滚轮刻度的音量百分点。 |
+| `bindings.toggle_mute` | `mic_mute`、`master_mute`、`panel_only`。前两项按拨杆位置设置绝对静音状态。 |
+| `bindings.wheel_delta` | `master_volume` 或 `panel_gain`。 |
+| `bindings.key1_short/long`、`key2_short/long`、`wheel_press` | 使用下列面板动作、系统动作或热键。各字段完整名称见示例文件。 |
+
+`bindings` 位于 `actions` 内。面板动作包括 `hold_trace`、`reset_gain`、`cycle_timebase`、`cycle_brightness` 和 `cycle_page`。系统动作包括 `media_play_pause`、`media_next`、`media_prev`、`mic_mute_toggle` 和 `master_mute_toggle`。例如，把 `key1_short` 设为 `media_play_pause` 可控制播放，把 `key2_long` 设为 `hotkey:ctrl+shift+m` 可发送组合键。
+
+热键由零个或多个修饰键（ctrl、alt、shift、win）及一个主键组成，使用加号连接。主键支持 A–Z、0–9、F1–F12、Enter、Space、Tab、Esc、四向箭头（left、up、right、down）及 Delete，大小写均可。Windows 将按键送入当前桌面，由已注册的全局快捷键或前台应用处理。板载屏沿用协议 v1 的固定面板操作，自定义绑定作用于上位机。`--snapshot-dir` 始终使用内存模拟后端。
 
 ## 接入 USB-C
 
@@ -40,6 +68,21 @@ py -3.11 -m venv .venv
 3. 运行 `.\.venv\Scripts\python -m companion.app --serial auto`。看到 USB 后，拨动实体开关或按滚轮，桌面应同步响应。多块板或非默认 VID 时先运行 `.\.venv\Scripts\python -m serial.tools.list_ports -v`，用 `--serial COMx` 选定。
 4. 保持开发板供电，退出上位机。超过三秒后屏上链路变为 DEMO。重新启动上位机即可恢复实时采样。协议、单位和锁定规则见 [USB CDC v1](../firmware/protocol.md)。
 
-CPU、内存和网速来自 psutil。网速为主机接口汇总的每秒 KiB。GPU 取 NVIDIA 设备中最高的核心利用率，驱动不可用时显示 `--`。AI 页按 Blender、Codex、Orca、Python、Node 进程依次标记活动，标签给出进程数。RENDERING 是基于 Blender 进程存在的提示。
+CPU、内存和网速来自 psutil。网速为主机接口汇总的每秒 KiB。GPU 取 NVIDIA 设备中最高的核心利用率，驱动不可用时显示 `--`。
+
+## 实时 Orca 探针与回退
+
+AGENT ACTIVITY 页首先显示 Blender 进程，例如 `BLENDER x1`。RENDERING 表示检测到该进程。其后是 Orca 本地工作区中处于 `working` 的会话数，例如 `ORCA 2 WKR`。探针在后台运行 `orca worktree ps --json`，每次查询结束后至少间隔 4 秒，单次超时 1.5 秒。8 Hz 遥测循环仅读取缓存。
+
+未安装 Orca、查询失败或没有工作会话时，按 Codex、Python、Node 进程回退，均未检测到则显示 `IDLE`。传入 `--no-orca-probe` 可跳过 Orca 查询，保留进程检测。`--demo` 使用内置样本。
+
+## 首次焊板自检
+
+1. 在安装正式固件前，用 Thonny 将 [diag_hardware.py](../firmware/diag_hardware.py) 保存到板上，打开并运行。脚本独立驱动 ST7789、GPIO 和 WS2812B。要脱离编辑器测试串口，可在空白板上将此诊断脚本保存为 `main.py`，关闭 Thonny 后按 RST。
+2. 检查四边连续的 1 px 白框以及左上 TL、右下 BR。若一边消失或图像错位，检查 ST7789 的 CASET/RASET 窗口偏移。按标签核对红、绿、蓝、青、品红、黄六色及 RGB/BGR 两组小色块。红蓝互换时检查 MADCTL（0x36）颜色顺序。
+3. 观察 WS2812B 每半秒依次显示红、绿、蓝、琥珀、青、熄灭。若无响应，核查 GPIO15、5 V 供电、共地和 74AHCT1G125 的方向、使能与接线。
+4. 拨动 GPIO7，按下两个键（GPIO13、14）和轮轴（GPIO6）。接地时 RAW 为 0，释放时为 1，EDGES 显示采样到的跳变次数，机械抖动可能产生附加跳变。慢转 EC11，确认 GPIO4/5 均跳变、CW + 与 CCW - 反向计数，再转回起点核对净刻度。
+5. 关闭占用端口的软件，运行 `.\.venv\Scripts\python -m serial.tools.miniterm COM7 115200 --eol LF`（替换端口号）。在连续的矩阵 JSON 行中发送一整行 `{"v":1,"type":"ping"}` 并按 Enter，应收到 `{"v":1,"type":"pong","pins_ok":true}`。该应答确认脚本已初始化且 CDC 双向通信正常，实际接线结果以屏幕、灯和跳变计数为准。按 Ctrl+] 退出终端。
+6. 结束诊断后将正式的 [main.py](../firmware/main.py) 上传为板上 `main.py`，复位后按前述 USB 接入步骤验证。正式固件运行期间屏蔽 CDC 中的 Ctrl+C 字节。桌面运行 `python firmware/diag_hardware.py` 可单独验证自检分支和 pong 格式。
 
 运行 `.\.venv\Scripts\python -m pytest -v` 验证协议、采样、页面、串口重连及固件看门狗。

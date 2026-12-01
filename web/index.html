@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f4ef" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e85328'/%3E%3Cpath d='M6 24V8h4l6 8 6-8h4v16h-5V16l-5 7-5-7v8z'/%3E%3C/svg%3E"
+    />
+    <title>Monolith CRT 2A · 交互装配展厅</title>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <b class="mark" aria-hidden="true">M</b> MONOLITH <span>/</span>
+        <small>产品工程展厅</small>
+      </div>
+      <nav>
+        <a href="https://github.com/YangYuS8/monolith-crt">GitHub ↗</a
+        ><a href="https://yangyus8.top/">YangYuS8 ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <h1>Monolith CRT <sup>2A</sup></h1>
+          <p>ESP32-S3 桌面控制台 <span>/</span> 交互装配图册</p>
+        </div>
+        <div class="theme" aria-label="展厅灯光">
+          <button id="bright" aria-pressed="true">☼ Bright Studio</button
+          ><button id="dark" aria-pressed="false">◐ Dark Glow</button>
+        </div>
+      </section>
+      <div class="workspace">
+        <section class="viewer" aria-label="三维装配">
+          <div class="stage" id="stage">
+            <canvas
+              id="viewport"
+              aria-label="交互三维模型，拖动旋转，滚动缩放，点击检查零件"
+            ></canvas>
+            <div class="stage-label">
+              <i></i> <b id="view-name">HERO</b><span>/</span>
+              <span id="view-zh">装配主视角</span>
+            </div>
+            <span class="model-status" id="loading" role="status"
+              >正在加载装配模型…</span
+            >
+            <div class="stage-hint">拖动旋转 · 滚动缩放</div>
+            <div class="scale">96 × 30 × 56 mm</div>
+          </div>
+          <div class="transport">
+            <div class="exploder">
+              <label for="explode">分解程度</label
+              ><output id="amount" for="explode">000%</output
+              ><input
+                id="explode"
+                type="range"
+                min="0"
+                max="100"
+                value="0"
+              /><button id="play" aria-pressed="false">▷ 自动演示</button>
+            </div>
+            <div class="presets" aria-label="相机预设">
+              <button data-view="hero" aria-pressed="true">Hero 主视角</button
+              ><button data-view="deck">顶板 2A</button
+              ><button data-view="rear">后置 USB-C</button
+              ><button data-view="exploded">全爆炸视图</button>
+            </div>
+          </div>
+        </section>
+        <aside>
+          <div class="panel-head">
+            <h2>部件检查</h2>
+            <small>INSPECTOR</small>
+          </div>
+          <article id="card" aria-live="polite"></article>
+          <div class="panel-head list-head">
+            <h2>零件目录</h2>
+            <small>13 PARTS</small>
+          </div>
+          <div id="parts" aria-label="可选零件"></div>
+        </aside>
+      </div>
+      <section class="dock" aria-label="硬件模拟器">
+        <div class="dock-head">
+          <i></i>
+          <h2>硬件模拟器</h2>
+          <small>SIMULATOR</small>
+        </div>
+        <div class="dock-fields">
+          <label
+            >屏幕模式<select id="mode">
+              <option value="scope">AI 示波器</option>
+              <option value="telemetry">系统遥测</option>
+              <option value="mute">静音锁定</option>
+            </select></label
+          >
+          <div>
+            <span>静音保护盖</span
+            ><button id="guard" aria-pressed="false">打开护盖</button>
+          </div>
+          <label
+            >WS2812 舱灯<input id="led" type="color" value="#ffad47"
+          /></label>
+          <div>
+            <span>波形速度</span><button id="key1">Key 1 <b>1.0×</b></button>
+          </div>
+          <div>
+            <span>信号增益</span><button id="key2">Key 2 <b>1.0×</b></button>
+          </div>
+          <label
+            >编码滚轮 <output id="wheel-value">0</output
+            ><input type="range" id="wheel" min="-8" max="8" value="0"
+          /></label>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

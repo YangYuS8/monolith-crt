@@ -13,6 +13,24 @@ def test_short_ascii_line_and_roundtrip():
     assert LineReader().feed(line) == [frame]
 
 
+def test_maximum_telemetry_with_mask_fits_wire_limit():
+    frame = dict(
+        demo_frame(0),
+        seq=2147483647,
+        ai_state="rendering",
+        ai_label='"\\' * 5,
+        cpu=100.0,
+        gpu=100.0,
+        ram=100.0,
+        net_rx=9999999,
+        net_tx=9999999,
+        mute_req=False,
+        os_mask=127,
+    )
+    line = encode(frame)
+    assert len(line) <= 256 and LineReader().feed(line) == [frame]
+
+
 def test_bounds_and_legacy_activity():
     frame = dict(
         demo_frame(0),
@@ -45,6 +63,11 @@ def test_bounds_and_legacy_activity():
         ("gpu", float("inf")),
         ("ram", True),
         ("mute_req", 1),
+        ("os_mask", -1),
+        ("os_mask", 128),
+        ("os_mask", True),
+        ("os_mask", 32.0),
+        ("os_mask", None),
         ("ai_label", 1),
         ("ai_state", "unknown"),
         ("type", "other"),
@@ -56,6 +79,8 @@ def test_invalid_fields(key, value):
     data = dict(demo_frame(9), **{key: value})
     with pytest.raises(ValueError):
         encode(data)
+    if key == "os_mask":
+        assert LineReader().feed(json.dumps(data).encode() + b"\n") == []
 
 
 @pytest.mark.parametrize("name", EVENTS)

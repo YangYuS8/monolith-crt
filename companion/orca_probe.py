@@ -43,6 +43,7 @@ class OrcaProbe:
         self.interval = max(4.0, interval)
         self._lock = threading.Lock()
         self._snapshot = ProbeSnapshot()
+        self._failures = 0
         self._stop = threading.Event()
         self._thread = threading.Thread(
             target=self._run, name="orca-probe", daemon=True
@@ -53,6 +54,9 @@ class OrcaProbe:
 
     def snapshot(self):
         with self._lock:
+            updated = self._snapshot.updated
+            if updated is not None and time.monotonic() - updated > 12.0:
+                self._snapshot = ProbeSnapshot()
             return self._snapshot
 
     def _poll(self):
@@ -66,7 +70,7 @@ class OrcaProbe:
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
-                timeout=1.5,
+                timeout=3.5,
                 check=True,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
@@ -79,8 +83,13 @@ class OrcaProbe:
             AttributeError,
             subprocess.SubprocessError,
         ):
-            snapshot = ProbeSnapshot()
+            with self._lock:
+                self._failures += 1
+                if self._failures >= 2:
+                    self._snapshot = ProbeSnapshot()
+            return
         with self._lock:
+            self._failures = 0
             self._snapshot = snapshot
 
     def _run(self):
@@ -91,4 +100,4 @@ class OrcaProbe:
     def close(self):
         self._stop.set()
         if self._thread.ident is not None:
-            self._thread.join(timeout=2)
+            self._thread.join(timeout=4)

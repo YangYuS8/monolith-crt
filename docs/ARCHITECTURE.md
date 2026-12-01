@@ -1,6 +1,6 @@
 # Monolith CRT · Layout 2A 工程架构
 
-本文以 `f7ca84e` 为实现基线。**In-Flight v2** 的文件、CLI、配置与测试已按实体控制分支 `f75dac3` 核对，随 PR #5 合入。USB 线上帧的版本字段仍为 `"v":1`。[实体控制 PR #5](https://github.com/YangYuS8/monolith-crt/pull/5) · [Agent 验收命令](../AGENTS.md) · [装机手册](../README.md)
+实体控制与诊断接口已随 PR #5 合入。本文记录审计修复后的采样、显示与输入路由。USB 线上帧的版本字段仍为 `"v":1`。[实体控制 PR #5](https://github.com/YangYuS8/monolith-crt/pull/5) · [Agent 验收命令](../AGENTS.md) · [装机手册](../README.md)
 
 ## 系统全景
 
@@ -26,11 +26,11 @@ flowchart LR
 ```mermaid
 flowchart LR
     H["Windows 遥测：psutil 与 nvidia-smi"] --> C["companion/ 采样、串口桥与 1:1 仿真器"]
-    O["In-Flight v2：异步节流 Orca 探针"] -.-> C
-    C -.-> K["In-Flight v2：可选 Windows Core Audio 与热键"]
+    O["异步节流 Orca 探针"] -.-> C
+    C -.-> K["可选 Windows Core Audio 与热键"]
     C <--> N["USB CDC v1 NDJSON · 115200 8N1 · 每行最多 256 B"]
     N <--> D["ESP32-S3：firmware/main.py"]
-    N <--> I["In-Flight v2：firmware/diag_hardware.py 独立首亮诊断"]
+    N <--> I["firmware/diag_hardware.py 独立首亮诊断"]
     D --> LCD["ST7789 显示屏"]
     ENC["EC11、MTS-102、Key1 与 Key2"] --> D
     D --> LV["74AHCT1G125"]
@@ -88,27 +88,27 @@ STEP/STL 用于刚体装配与打印，GLB 保留可独立移动的零件。若�
 | 26–37 | 保留 | 存储接口 |
 | 47 | 保留 | 板载 RGB |
 
-主机使用 115200 8N1，以 8 Hz 为目标发送 `telemetry`；板端回送 `event`。每行一个 UTF-8 JSON 对象，含 LF 最多 256 B，CRLF 也计入限额。`LineReader` 可拼接分段读取，超长行丢弃至下一次 LF。`Device.step` 仅在收到有效遥测后刷新看门狗；3000 ms 边界仍在线，超过即清除软件锁、保留 GPIO7 物理锁及用户设置，改用 `DEMO` 数据。下一帧有效遥测恢复 `USB`。拨杆上报绝对位置，在首帧和持续传输期间约每 1.5 秒补报；按键与滚轮事件断线后不重放。[协议与帧样例](../firmware/protocol.md) · [主机编解码](../companion/protocol.py)
+主机使用 115200 8N1，以 8 Hz 为目标发送 `telemetry`；板端回送 `event`。每行一个 UTF-8 JSON 对象，含 LF 最多 256 B，CRLF 也计入限额。`LineReader` 可拼接分段读取，超长行丢弃至下一次 LF。`Device.step` 仅在收到有效遥测后刷新看门狗；3000 ms 边界仍在线，超过即清除软件锁并将 `os_mask` 归零，保留 GPIO7 物理锁及用户设置，改用 `DEMO` 数据。下一帧有效遥测恢复 `USB`。拨杆上报绝对位置，在首帧和持续传输期间约每 1.5 秒补报；按键与滚轮事件断线后不重放。[协议与帧样例](../firmware/protocol.md) · [主机编解码](../companion/protocol.py)
 
-**In-Flight v2 · 随 PR #5 合入。** 正式固件 `run()` 从 `micropython` 导入 `kbd_intr`，进入设备循环前调用 `kbd_intr(-1)` 屏蔽 CDC Ctrl+C，在 `finally` 中调用 `kbd_intr(3)` 恢复。CPython 可继续导入共享逻辑。
+正式与诊断固件的 `run()` 从 `micropython` 导入 `kbd_intr`，进入设备循环前调用 `kbd_intr(-1)` 屏蔽 CDC Ctrl+C，在 `finally` 中调用 `kbd_intr(3)` 恢复。两份驱动都保留 240 × 240 RGB565 显存，以一个持久 `memoryview` 分片。整帧 115,200 字节按 8 个 30 行窗口写入，每个窗口单独发出 RASET 和 RAMWR，后接 14,400 字节像素。
 
-In-Flight v2 独立脚本 `firmware/diag_hardware.py` 在 240 × 240 屏上画 1 px 白框、TL/BR 标记及 RGB/BGR 对照色块。WS2812B 每半秒依次显示红、绿、蓝、琥珀、青和熄灭；输入矩阵显示 GPIO 原始电平、跳变次数及 EC11 正交刻度和方向。在矩阵上报之间发送一行 `{"v":1,"type":"ping"}`，诊断脚本返回 `{"v":1,"type":"pong","pins_ok":true}`。CPython 直接运行同一文件可检查引脚编号唯一性与 pong 格式。实体线序、颜色和通断仍需观察首件；切回正式固件后使用 ADR-004 的遥测与事件协议。
+独立脚本 `firmware/diag_hardware.py` 在 240 × 240 屏上画 1 px 白框、TL/BR 标记及 RGB/BGR 对照色块。WS2812B 每半秒依次显示红、绿、蓝、琥珀、青和熄灭；输入矩阵显示 GPIO 原始电平、跳变次数及 EC11 正交刻度和方向。屏每 200 ms 刷新。矩阵变化或距上次报告达到 1000 ms 时，CDC 输出带有 `"v":1,"type":"diag"` 的矩阵行。编码器计数在 IRQ 屏蔽期间锁存，恢复 IRQ 后组装字典。发送一行 `{"v":1,"type":"ping"}`，诊断脚本返回 `{"v":1,"type":"pong","pins_ok":true}`。CPython 直接运行同一文件可检查引脚编号唯一性与 pong 格式。实体线序、颜色和通断仍需观察首件；切回正式固件后使用 ADR-004 的遥测与事件协议。
 
 ## ADR-005 · Windows 遥测、共享仿真与 OS 动作
 
-`Sampler` 从 psutil 采 CPU、RAM 及收发字节差分（KiB/s），后台用 `nvidia-smi` 取各 GPU 中最高利用率，失败时显示缺测。基线按 Blender、Codex、Orca、Python、Node 的进程名推断活动；例如检测到 Blender 即标为 `rendering`，该标签只反映进程存在。[采样实现](../companion/telemetry.py)
+`Sampler` 从 psutil 采 CPU、RAM 及收发字节差分（KiB/s），后台用 `nvidia-smi` 取各 GPU 中最高利用率，失败时显示缺测。后台每轮扫描复用同一 PID 和启动时间的 Blender 进程对象，取两次采样间的 CPU 利用率。存在 Blender 进程且其 CPU 合计达到 25%，或存在 Blender 进程且最高 GPU 利用率达到 25%，才显示 `rendering`。[采样实现](../companion/telemetry.py)
 
-Windows 仿真器依 Layout 2A 面板比例布置控件，与板端共用 `Console` 和 `draw_screen` 的 240 × 240 画面。滚轮按压依次进入 **SCOPE / SYSTEM / AI**；拨杆或软件锁显示第四种画面 **MUTE**。旋转一格调整两级显示增益，基线只改变控制台状态。`Bridge` 独占串口，断线重连只发送最新遥测。基线 **47 项 pytest** 覆盖帧边界、模拟串口重连、看门狗、遥测、绘图与桌面控件。[仿真器](../companion/simulator.py) · [绘图适配](../companion/display_renderer.py) · [串口桥](../companion/serial_bridge.py) · [基线验收](https://github.com/YangYuS8/monolith-crt/pull/1)
+Windows 仿真器依 Layout 2A 面板比例布置控件，与板端共用 `Console` 和 `draw_screen` 的 240 × 240 画面。滚轮按压依次进入 **SCOPE / SYSTEM / AI**；拨杆或软件锁显示第四种画面 **MUTE**。关闭 OS 联动时，旋转一格调整两级显示增益。`Bridge` 独占串口，断线重连只发送最新遥测。基线 **47 项 pytest** 覆盖帧边界、模拟串口重连、看门狗、遥测、绘图与桌面控件。[仿真器](../companion/simulator.py) · [绘图适配](../companion/display_renderer.py) · [串口桥](../companion/serial_bridge.py) · [基线验收](https://github.com/YangYuS8/monolith-crt/pull/1)
 
-**In-Flight v2 · 随 PR #5 合入。** 提交 `f75dac3` 共通过 **82 项 pytest**，含原有 47 项。绑定只作用于上位机；板载 `Console` 继续按 v1 处理实体输入。
+串口模式下每帧附带 `os_mask`（整数 0–127，缺省 0）。位 1 至 6 依次对应两键各自的短按、长按，以及滚轮旋转和按压。系统绑定置位，板端仅上报事件；面板绑定保留板端操作。位 0 始终忽略，GPIO7 接地立即锁定面板。默认联动掩码为 32，关闭联动则为 0。
 
 | 实现文件 | 已核对的接口与行为 |
 | --- | --- |
-| In-Flight v2 · `companion/actions.py` | `ActionEngine` 路由模拟面板和串口事件。`WindowsActionBackend` 对默认录音或播放端点按拨杆目标状态设置绝对静音，重复心跳不会反转状态；同时支持音量步进、媒体键及 `SendInput` 热键。`--snapshot-dir` 总是选择内存后端 `DryRunBackend`；pytest 使用模拟后端或替换底层 Win32 调用，避免真实音频与按键副作用。 |
-| In-Flight v2 · `companion/config.py`、`companion/config.example.json` | `load_config` 默认读取可选的 `companion/config.json`，文件缺失时使用内建默认值。顶层仅接受 `actions`；其下 `enabled` 为布尔值，默认 false；`volume_step` 为每格音量百分点，整数 1–10，默认 2；`bindings` 按下表覆盖默认映射。未知字段或非法值会使 CLI 报错。 |
-| In-Flight v2 · `companion/orca_probe.py` | `OrcaProbe` 在独立线程调用 `orca worktree ps --json`，仅统计本地 `working` 会话。每次结束后至少等待 4 秒，超时 1.5 秒，Windows 使用 `CREATE_NO_WINDOW`。遥测读取缓存：Blender 优先，其次为正在工作的 Orca 会话。无工作会话或探测失败时，依次看 Codex、Python、Node 进程，均无则显示 `IDLE`。 |
+| `companion/actions.py` | `ActionEngine` 路由模拟面板和串口事件。`WindowsActionBackend` 对默认录音或播放端点按拨杆目标状态设置绝对静音，重复心跳不会反转状态；同时支持音量步进、媒体键及 `SendInput` 热键。`--snapshot-dir` 总是选择内存后端 `DryRunBackend`；pytest 使用模拟后端或替换底层 Win32 调用，避免真实音频与按键副作用。 |
+| `companion/config.py`、`companion/config.example.json` | `load_config` 默认读取可选的 `companion/config.json`，文件缺失时使用内建默认值。顶层仅接受 `actions`；其下 `enabled` 为布尔值，默认 false；`volume_step` 为每格音量百分点，整数 1–10，默认 2；`bindings` 按下表覆盖默认映射。未知字段或非法值会使 CLI 报错。 |
+| `companion/orca_probe.py` | `OrcaProbe` 在独立线程调用 `orca worktree ps --json`，仅统计本地 `working` 会话。每次结束后至少等待 4 秒，超时 3.5 秒，Windows 使用 `CREATE_NO_WINDOW`。单次失败沿用年龄 ≤12 秒的有效结果；连续失败两次或年龄 >12 秒即清空。活跃 Blender 优先，其次显示缓存中的 Orca 工作会话。没有工作会话时依次看 Codex、Python、Node 进程，均无则显示 `IDLE`。 |
 
-**In-Flight v2 配置映射**（下表键均位于 `actions.bindings`）
+**实体控制配置映射**（下表键均位于 `actions.bindings`）
 
 | 事件 | 默认绑定 | 可选绑定 |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ Windows 仿真器依 Layout 2A 面板比例布置控件，与板端共用 `Conso
 
 双键和滚轮按压可重绑定为表中五种面板动作，或 `media_play_pause`、`media_next`、`media_prev`、`mic_mute_toggle`、`master_mute_toggle` 和形如 `hotkey:ctrl+shift+m` 的组合键。
 
-**In-Flight v2 CLI** 入口为 `python -m companion.app`。`--config PATH` 覆盖配置路径，`--enable-actions` 临时开启 OS 联动，`--no-orca-probe` 跳过 Orca 查询。`--demo` 使用内置样本。`--serial auto` 或 `--serial COMx` 连接实板，与输出四张 PNG 的 `--snapshot-dir PATH` 互斥。快照模式即使显式启用动作也只操作模拟后端。[PR #5 使用说明](https://github.com/YangYuS8/monolith-crt/blob/f75dac3371d855e1ccf140e26aacbdf4e94b19e4/companion/README.md)
+**上位机 CLI** 入口为 `python -m companion.app`。`--config PATH` 覆盖配置路径，`--enable-actions` 临时开启 OS 联动，`--no-orca-probe` 跳过 Orca 查询。`--demo` 使用内置样本。`--serial auto` 或 `--serial COMx` 连接实板，与输出四张 PNG 的 `--snapshot-dir PATH` 互斥。快照模式即使显式启用动作也只操作模拟后端。[上位机使用说明](../companion/README.md)
 
 ## 仓库目录索引
 
@@ -132,8 +132,8 @@ Windows 仿真器依 Layout 2A 面板比例布置控件，与板端共用 `Conso
 | [export/](../export/) | `step/` 存打印件与整机，`stl/` 存打印网格，`ref/` 存电子参考网格与材质分区，顶层 JSON 存校验结果。 |
 | [renders/](../renders/) | 已保存的 blend、装配与细节 PNG、README 预览 WebP、短片与海报。 |
 | [web/](../web/) | Vite 项目；`public/models/` 存 GLB，`src/data/` 存零件与引脚数据，`src/` 实现场景、材质、示波器、交互与线束。 |
-| [firmware/](../firmware/) | 基线为 `main.py` 和 `protocol.md`；In-Flight v2 新增独立首亮脚本，见 ADR-004。 |
-| [companion/](../companion/) | `app.py` 提供 CLI；采样、协议、串口、显示渲染与 Tk 仿真各自独立。In-Flight v2 的 OS 动作、配置和探针见 ADR-005。 |
+| [firmware/](../firmware/) | `main.py`、`protocol.md` 与独立首亮脚本 `diag_hardware.py`，见 ADR-004。 |
+| [companion/](../companion/) | `app.py` 提供 CLI；采样、协议、串口、显示渲染与 Tk 仿真各自独立。OS 动作、配置和探针见 ADR-005。 |
 | [tests/](../tests/) | CPython 模拟固件同步、遥测、串口、协议、显示与桌面仿真测试。 |
 | [.github/workflows/](../.github/workflows/) | `pages.yml` 构建与发布静态展厅。 |
 
@@ -144,5 +144,5 @@ Windows 仿真器依 Layout 2A 面板比例布置控件，与板端共用 `Conso
 | 机械 | 双表示下 180 项零干涉；七个打印网格均通过边双面检查。 | 首件复量主板与 USB-C 胶头、滚轮行程和线束避空。热塑件试热熔嵌件；光固化树脂试冷装加胶，记录收缩、涂层和紧固后的配合。 |
 | 屏与面板 | 共享状态机、模拟输入、240 × 240 绘图与四种上位机画面。 | 首亮核对 ST7789 的 CASET/RASET 偏移与 MADCTL 的 RGB/BGR 位；逐项试 EC11 转向、按键、拨杆与灯板。 |
 | USB CDC | 行长与错误恢复、模拟重连、3000/3001 ms 边界已有测试。 | 用真实 USB-C 数据线测 5–10 Hz 持续吞吐、断连回退及恢复。 |
-| Windows OS 动作 | 基线 47 项测试；In-Flight v2 在 PR #5 共通过 82 项，覆盖动作映射与幂等性、快照隔离、Orca 探针和诊断脚本。默认录音和播放端点已做只读查询。 | 在目标设备验证真实麦克风与扬声器静音、音量步进及热键响应。 |
+| Windows OS 动作 | 本次审计后完整套件共 99 项测试，覆盖动作路由与掩码、快照隔离、Orca 缓存、Blender 活动判定、SPI 窗口和诊断脚本。默认录音和播放端点已做只读查询。 | 在目标设备验证真实麦克风与扬声器静音、音量步进及热键响应。 |
 | 展厅与短片 | 有发布资产及预热后动画测量；重叠区间见 ADR-002。 | 3D 导线只表达接线关系，弯曲半径、焊点空间和合盖挤压需实物试装。 |

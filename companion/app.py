@@ -38,7 +38,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, help="override companion/config.json")
     parser.add_argument(
-        "--enable-actions", action="store_true", help="enable configured OS bindings"
+        "--enable-actions",
+        action="store_true",
+        help="enable OS bindings and mirror their input mask over USB",
     )
     parser.add_argument(
         "--no-orca-probe", action="store_true", help="skip Orca session polling"

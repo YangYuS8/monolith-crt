@@ -6,6 +6,8 @@ import sys
 from dataclasses import dataclass
 from typing import Protocol
 
+from firmware.main import EVENTS
+
 from .config import MEDIA_KEYS, PANEL_EVENTS, ActionConfig, parse_hotkey
 
 
@@ -163,6 +165,19 @@ class ActionEngine:
         self.enabled = self.config.enabled
         self.error = None
         self.last_guard = None
+
+    @property
+    def os_mask(self):
+        mask = 0
+        if self.enabled:
+            for index, name in enumerate(EVENTS[1:], start=1):
+                binding = self.config.bindings[name]
+                if binding not in PANEL_EVENTS and binding not in (
+                    "panel_gain",
+                    "panel_only",
+                ):
+                    mask |= 1 << index
+        return mask
 
     @property
     def badge(self):

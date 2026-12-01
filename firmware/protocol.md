@@ -19,6 +19,20 @@ A USB-C data cable connects the ESP32-S3 native CDC port to one host. Select **1
 
 Receivers require finite numeric values and all listed fields. They ignore extra fields. Partial lines carry over to the next read. Malformed JSON, missing fields, unknown versions/types and invalid event values are discarded. An overlong line is discarded through its next LF. The device refreshes its watchdog only after a valid telemetry frame.
 
+The optional `os_mask` field is an integer from 0 to 127. Each valid sample replaces the previous mask. Omitting it selects 0, as does disabling OS actions on the companion. A boolean, fraction, or value outside the range invalidates the entire frame.
+
+| Bit | Physical event |
+| --- | --- |
+| 0 | `toggle_mute` (ignored in the mask, GPIO7 always controls SAFE LOCK) |
+| 1 | `key1_short` |
+| 2 | `key1_long` |
+| 3 | `key2_short` |
+| 4 | `key2_long` |
+| 5 | `wheel_delta` |
+| 6 | `wheel_press` |
+
+While connected and unlocked, the board emits every physical input. A set bit delegates the corresponding event to the host and suppresses its board-side panel action. A clear bit preserves local behavior. For example, the default OS bindings send `"os_mask":32` so a wheel detent changes system volume and preserves panel gain. The companion publishes the new mask when OS actions are toggled. The same 256-byte line limit applies.
+
 ## Device → host
 
 ```json
@@ -37,4 +51,4 @@ The device debounces switches for 22 ms and classifies key durations at release,
 
 ## Loss and recovery
 
-After **more than 3000 ms** of silence the board clears the software lock, retains the GPIO7 switch position and user settings, and feeds its rolling history with local demo samples. An explicit hold still freezes the traces. The next valid telemetry frame resumes live data at once. The host shows `WAIT` while connecting, and `USB` after a valid input/heartbeat. It retries with a delay starting at 250 ms and capped at 8 s. Standalone desktop sampling shows `HOST` or `DEMO`.
+After **more than 3000 ms** without valid telemetry, the board clears the software lock and resets `os_mask` to 0. Physical controls resume their local panel actions, subject to GPIO7. The board retains the switch position and user settings and feeds its rolling history with local demo samples. An explicit hold still freezes the traces. The next valid telemetry frame resumes live data at once. The host shows `WAIT` while connecting, and `USB` after a valid input/heartbeat. It retries with a delay starting at 250 ms and capped at 8 s. Standalone desktop sampling shows `HOST` or `DEMO`.

@@ -2,13 +2,13 @@
 
 > **MIT License** · ESP32-S3 · build123d · Blender 5.3 · MicroPython
 
-![2A 装配主视图](renders/01_hero_2a.png)
+![2A 装配主视图](renders/01_hero_2a.webp)
 
 <table>
   <tr>
-    <td><img src="renders/02_top_deck_detail.png" alt="顶部 2A 交互区特写" /></td>
-    <td><img src="renders/03_rear_usbc_and_left.png" alt="后盖与左侧 USB-C 特写" /></td>
-    <td><img src="renders/04_exploded_2a.png" alt="三轴爆炸装配全景" /></td>
+    <td><img src="renders/02_top_deck_detail.webp" alt="顶部 2A 交互区特写" /></td>
+    <td><img src="renders/03_rear_usbc_and_left.webp" alt="后盖与左侧 USB-C 特写" /></td>
+    <td><img src="renders/04_exploded_2a.webp" alt="三轴爆炸装配全景" /></td>
   </tr>
   <tr>
     <td align="center">顶部 2A 交互区</td>

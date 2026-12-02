@@ -29,6 +29,10 @@
 - **1080p 产品爆炸短片**：[monolith_crt_2a_trailer.mp4](renders/monolith_crt_2a_trailer.mp4)（7 秒 1080p 30fps H.264，4.88 MB；海报 [trailer_poster.webp](renders/trailer_poster.webp)，Blender 无头复现脚本 [src/render_trailer.py](src/render_trailer.py)）。
 - **Windows 实时遥测上位机与 1:1 仿真器**：无需实物硬件即可在 Windows 桌面体验 Layout 2A 完整交互（实采本机 CPU / GPU / 内存 / 网络与 AI 任务负载，支持与 ESP32-S3 双向 USB CDC 同步），使用说明见 [companion/README.md](companion/README.md)，双向协议见 [firmware/protocol.md](firmware/protocol.md)。
 
+在展厅点按滚轮或按 Enter，依次查看示波器、系统遥测和 AI 活动。上下方向键调增益，1 冻结波形，2 切换时基，Shift 加 1 或 2 对应长按。空格或橙色护盖切换 GPIO7 安全锁，W 显示接线。示波器默认使用内置双音，可切换 X/Y 轨迹。点「启用麦克风」才会请求录音，离开示波器或进入安全锁会停止采集。
+
+展开「WebSerial 调试台」，在桌面 Chrome 或 Edge 选择 ESP32-S3 的 USB CDC 端口。诊断固件支持 Ping 并主动回报输入矩阵，正式固件可用「连续发送 8 Hz」接收演示遥测并回报面板事件。离线时可用本地回环查看帧格式。[USB CDC v1 与字段说明](firmware/protocol.md)
+
 ## 采购单
 
 人民币单价为单台小批量备料预算，含税、运费、表面处理和供应商起订量会影响报价。淘宝适合搜成品模块，立创商城适合按料号、封装和尺寸筛选元件。

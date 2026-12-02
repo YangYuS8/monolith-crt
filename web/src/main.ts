@@ -1,7 +1,15 @@
 import './style.css'
 import parts from './data/parts.json'
 import { studio, type View } from './studio'
-import { sim, type Mode } from './scope'
+import { AudioBench, type Pattern } from './audio'
+import { Panel, timebases, type Page } from './panel'
+import type { EventName } from './protocol'
+import { mountBench } from './bench'
+import { el, disable, pressed } from './dom'
+
+const panel = new Panel()
+const audio = new AudioBench()
+const lifetime = new AbortController()
 import {
   board,
   modules,
@@ -12,8 +20,6 @@ import {
   type Filter,
 } from './data/wiring'
 
-const el = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.getElementById(id) as T
 const buttons = (selector: string) =>
   Array.from(document.querySelectorAll<HTMLButtonElement>(selector))
 let model: Awaited<ReturnType<typeof studio>> | undefined
@@ -40,7 +46,7 @@ function pinout(id: string) {
   }
   const table = rows
     .map((w) => {
-      const alert = sim.guard && w.pin === 'GPIO7'
+      const alert = panel.locked && w.pin === 'GPIO7'
       const prefix =
         id === board
           ? { spi: '屏', toggle: '拨杆', led: '灯板', keys: '', encoder: '' }[
@@ -147,19 +153,25 @@ el('xray').onclick = () => {
   el('xray').setAttribute('aria-pressed', String(xray))
   syncWiring()
 }
-document.addEventListener('keydown', (event) => {
-  if (
-    event.key.toLowerCase() !== 'w' ||
-    event.repeat ||
-    event.altKey ||
-    event.ctrlKey ||
-    event.metaKey ||
-    (event.target instanceof Element &&
-      event.target.closest('input, textarea, select, [contenteditable="true"]'))
-  )
-    return
-  toggleWiring()
-})
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (
+      event.key.toLowerCase() !== 'w' ||
+      event.repeat ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      (event.target instanceof Element &&
+        event.target.closest(
+          'input, textarea, select, [contenteditable="true"]',
+        ))
+    )
+      return
+    toggleWiring()
+  },
+  { signal: lifetime.signal },
+)
 buttons('[data-filter]').forEach((b) => {
   b.onclick = () => {
     const next = b.dataset.filter as Filter
@@ -207,7 +219,10 @@ el('play').onclick = () => {
   if (target <= 0) travel = 1
   play(!playing)
 }
-function tick(dt: number) {
+function tick(dt: number, now: number) {
+  const locked = panel.locked
+  panel.update(now)
+  if (locked !== panel.locked) syncPanel()
   if (playing) {
     setAmount(Math.min(1, Math.max(0, target + (travel * dt) / 6)))
     if (target === 1 || target === 0) travel *= -1
@@ -236,39 +251,176 @@ buttons('[data-view]').forEach(
 )
 
 const mode = el<HTMLSelectElement>('mode')
-let previousMode: Mode = 'scope'
-function setMode(next: Mode) {
-  if (next !== 'mute') previousMode = next
-  sim.mode = next
-  mode.value = next
-  sim.guard = next === 'mute'
-  el('guard').textContent = sim.guard ? '合上护盖 · 已静音' : '打开护盖'
-  el('guard').setAttribute('aria-pressed', String(sim.guard))
-  if (enabled) inspect(active, filter)
+function syncPanel() {
+  if (
+    (panel.locked || panel.page !== 'scope') &&
+    (audio.mic === 'live' || audio.mic === 'pending')
+  )
+    audio.stopMic()
+  const locked = panel.locked
+  el('live-view').textContent =
+    (locked ? 'SAFE LOCK' : panel.page.toUpperCase()) + ' · ' + panel.link
+  el('live-view').closest<HTMLElement>('.dock')!.dataset.locked = String(locked)
+  mode.value = panel.page
+  mode.disabled = locked
+  for (const id of ['key1', 'key2', 'advance', 'decrease', 'increase'])
+    disable(id, locked)
+  disable('guard', panel.hardwareLock || panel.softwareLock)
+  pressed('guard', locked)
+  pressed('key1', panel.hold)
+  el('timebase').textContent = timebases[panel.timebase] + '×'
+  el('gain').textContent = String(panel.gain)
+  el<HTMLInputElement>('led').value = panel.glow
+  disable('microphone', locked || panel.page !== 'scope')
+  const capturing = audio.mic === 'live' || audio.mic === 'pending'
+  pressed('microphone', capturing)
+  el('microphone').textContent = capturing ? '关闭麦克风' : '启用麦克风'
+  el('mic-status').textContent = locked
+    ? panel.softwareLock && !panel.localLock && !panel.hardwareLock
+      ? 'USB / 输入已锁定'
+      : 'GPIO7 / 输入已锁定'
+    : {
+        live: '麦克风实时输入',
+        pending: '等待麦克风授权…',
+        off: '内置信号源',
+        fallback: '麦克风不可用 · 内置信号源',
+      }[audio.mic]
 }
-mode.onchange = () => setMode(mode.value as Mode)
-el('guard').onclick = () => setMode(sim.guard ? previousMode : 'mute')
-el<HTMLInputElement>('led').oninput = (e) => {
-  sim.led = (e.target as HTMLInputElement).value
+audio.onChange = syncPanel
+function action(name: EventName, value = 1, hardware = false, gesture = true) {
+  const locked = panel.locked
+  if (
+    name === 'toggle_mute' &&
+    !hardware &&
+    (panel.hardwareLock || panel.softwareLock)
+  )
+    return
+  const previousSwitch = hardware ? panel.hardwareLock : panel.localLock
+  panel.control(name, value, hardware)
+  if (name !== 'toggle_mute' || previousSwitch !== !!value) {
+    const kind =
+      name === 'toggle_mute'
+        ? 'slide'
+        : name === 'wheel_delta'
+          ? 'detent'
+          : 'press'
+    if (gesture) void audio.effect(kind)
+    if (name.startsWith('key1')) model?.pulse('key_1_ridged')
+    else if (name.startsWith('key2')) model?.pulse('key_2_dotted')
+    else if (name === 'wheel_press') model?.pulse('thumbwheel')
+    else model?.flash()
+  }
+  syncPanel()
+  if (locked !== panel.locked && enabled) inspect(active, filter)
 }
-const keyValues = [0.5, 0.75, 1, 1.25, 1.5]
-function bump(key: 'key1' | 'key2', field: 'gain' | 'speed', part: string) {
-  el(key).onclick = () => {
-    const index = keyValues.indexOf(sim[field])
-    sim[field] = keyValues[(index + 1) % keyValues.length]
-    el(key).querySelector('b')!.textContent = sim[field] + '×'
-    model?.pulse(part)
+mode.onchange = () => {
+  if (!panel.locked) panel.page = mode.value as Page
+  syncPanel()
+}
+el('guard').onclick = () => action('toggle_mute', Number(!panel.localLock))
+for (const key of ['key1', 'key2'] as const) {
+  const button = el<HTMLButtonElement>(key)
+  let start = 0
+  button.onpointerdown = () => {
+    start = performance.now()
+  }
+  button.onclick = (e) => {
+    const long =
+      e.shiftKey || (e.detail > 0 && performance.now() - start >= 650)
+    action(long ? `${key}_long` : `${key}_short`)
   }
 }
-bump('key1', 'speed', 'key_1_ridged')
-bump('key2', 'gain', 'key_2_dotted')
-el<HTMLInputElement>('wheel').oninput = (e) => {
-  sim.wheel = +(e.target as HTMLInputElement).value
-  el('wheel-value').textContent = String(sim.wheel)
+el('decrease').onclick = () => action('wheel_delta', -1)
+el('increase').onclick = () => action('wheel_delta')
+el('advance').onclick = () => action('wheel_press')
+el('sound').onclick = () => {
+  audio.muted = !audio.muted
+  pressed('sound', audio.muted)
+}
+el('microphone').onclick = () => {
+  if (audio.mic === 'live' || audio.mic === 'pending') audio.stopMic()
+  else if (!panel.locked && panel.page === 'scope') void audio.microphone()
+}
+el<HTMLSelectElement>('pattern').onchange = (e) => {
+  audio.pattern = (e.target as HTMLSelectElement).value as Pattern
+}
+el<HTMLInputElement>('led').oninput = (e) => {
+  panel.tint = (e.target as HTMLInputElement).value
+  syncPanel()
+}
+el('auto-led').onclick = () => {
+  panel.tint = ''
+  syncPanel()
 }
 
-studio(el<HTMLCanvasElement>('viewport'), inspect, tick)
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (
+      e.defaultPrevented ||
+      e.repeat ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      (e.target instanceof Element &&
+        e.target.closest('input,select,textarea,[contenteditable="true"]'))
+    )
+      return
+    // Keep native activation of focused buttons and disclosure widgets.
+    if (
+      (e.code === 'Space' || e.code === 'Enter') &&
+      e.target instanceof Element &&
+      e.target.closest('button,a,summary')
+    )
+      return
+    switch (e.code) {
+      case 'Digit1':
+        action(e.shiftKey ? 'key1_long' : 'key1_short')
+        break
+      case 'Digit2':
+        action(e.shiftKey ? 'key2_long' : 'key2_short')
+        break
+      case 'ArrowUp':
+        action('wheel_delta')
+        break
+      case 'ArrowDown':
+        action('wheel_delta', -1)
+        break
+      case 'Enter':
+        action('wheel_press')
+        break
+      case 'Space':
+        if (!panel.hardwareLock && !panel.softwareLock)
+          action('toggle_mute', Number(!panel.localLock))
+        break
+      default:
+        return
+    }
+    e.preventDefault()
+  },
+  { signal: lifetime.signal },
+)
+
+const closeBench = mountBench(panel, syncPanel, () => model?.flash(), action)
+window.addEventListener(
+  'pagehide',
+  (e) => {
+    audio.stopMic()
+    closeBench()
+    if (e.persisted) return
+    lifetime.abort()
+    audio.dispose()
+    model?.dispose()
+  },
+  { signal: lifetime.signal },
+)
+
+studio(el<HTMLCanvasElement>('viewport'), inspect, tick, panel, audio, action)
   .then((scene) => {
+    if (lifetime.signal.aborted) {
+      scene.dispose()
+      return
+    }
     model = scene
     scene.theme(dark)
     syncWiring()

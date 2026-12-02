@@ -4,7 +4,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import parts from './data/parts.json'
 import { materials } from './materials'
-import { sim, oscilloscope } from './scope'
+import { oscilloscope } from './scope'
+import type { AudioBench } from './audio'
+import type { Panel } from './panel'
+import type { EventName } from './protocol'
 import { wiringOverlay, type WiringState } from './wiring'
 
 const views = {
@@ -19,7 +22,10 @@ const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 export async function studio(
   canvas: HTMLCanvasElement,
   select: (id: string) => void,
-  tick: (dt: number) => number,
+  tick: (dt: number, now: number) => number,
+  panel: Panel,
+  audio: AudioBench,
+  action: (name: EventName, value?: number) => void,
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -29,7 +35,8 @@ export async function studio(
   const scene = new T.Scene()
   const pmrem = new T.PMREMGenerator(renderer)
   const room = new RoomEnvironment()
-  scene.environment = pmrem.fromScene(room, 0.04).texture
+  const environment = pmrem.fromScene(room, 0.04)
+  scene.environment = environment.texture
   room.dispose()
   pmrem.dispose()
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.001, 3)
@@ -63,14 +70,15 @@ export async function studio(
   floor.position.y = -0.00003
   floor.receiveShadow = true
   scene.add(floor)
-  const scope = oscilloscope()
-  const applyMaterial = materials(scope.texture)
+  const scope = oscilloscope(panel, audio)
+  const applyMaterial = materials(scope.material)
   const { scene: model } = await new GLTFLoader().loadAsync(
     import.meta.env.BASE_URL + 'models/monolith_crt_2a.glb',
   )
   scene.add(model)
   const picks: T.Mesh<T.BufferGeometry, T.Material>[] = []
   const movers = new Map<string, T.Group>()
+  const originalMaterials = new Set<T.Material>()
   const paths = parts.map((part) => {
     const node = model.getObjectByName(part.id)
     if (!node) throw new Error('GLB 缺少零件 ' + part.id)
@@ -81,6 +89,7 @@ export async function studio(
     node.traverse((obj) => {
       if (!(obj instanceof T.Mesh)) return
       obj.userData.part = part.id
+      originalMaterials.add(obj.material)
       obj.material = applyMaterial(obj, part.id)
       obj.castShadow = obj.material.name !== 'smoke'
       obj.receiveShadow = false
@@ -154,24 +163,24 @@ export async function studio(
     picks.find((m) => m.material.name === 'toggle_lever')!,
     v(0.05675, 0.0579, -0.0162),
   )
-  const led = new T.PointLight(sim.led, 0.0005, 0.07, 2)
-  led.position.set(0.027, 0.037, -0.0132)
+  const led = new T.PointLight('#4ce0ff', 0.0005, 0.085, 2)
+  led.position.set(0.027, 0.036, -0.01455)
   movers.get('ws2812_backlight')!.add(led)
   const diode = picks.find((m) => m.material.name === 'amber')!
     .material as T.MeshStandardMaterial
   // Soft glow on the inner front wall. Its color and falloff follow the physical LED.
-  const haloCanvas = document.createElement('canvas')
-  haloCanvas.width = haloCanvas.height = 64
-  const ctx = haloCanvas.getContext('2d')!
-  const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
-  gradient.addColorStop(0, 'rgba(255,255,255,0.6)')
-  gradient.addColorStop(0.28, 'rgba(255,255,255,0.24)')
-  gradient.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, 64, 64)
+  const pixels = new Uint8Array(64 * 64 * 4)
+  for (let i = 0; i < 64 * 64; i++) {
+    const r = Math.hypot((i % 64) - 31.5, Math.floor(i / 64) - 31.5) / 32
+    pixels.fill(255, i * 4, i * 4 + 3)
+    pixels[i * 4 + 3] = 190 * Math.max(0, 1 - r) ** 2
+  }
+  const haloMap = new T.DataTexture(pixels, 64, 64)
+  haloMap.magFilter = T.LinearFilter
+  haloMap.needsUpdate = true
   const halo = new T.Sprite(
     new T.SpriteMaterial({
-      map: new T.CanvasTexture(haloCanvas),
+      map: haloMap,
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
@@ -203,7 +212,8 @@ export async function studio(
     aspect = width / Math.max(1, height)
     renderer.setSize(width, height, false)
   }
-  new ResizeObserver(size).observe(canvas)
+  const observer = new ResizeObserver(size)
+  observer.observe(canvas)
   size()
   function highlight() {
     for (const mesh of picks) {
@@ -216,10 +226,11 @@ export async function studio(
     }
   }
   const ray = new T.Raycaster()
+  const pointer = new T.Vector2()
   function hit(e: PointerEvent | WheelEvent) {
     const r = canvas.getBoundingClientRect()
     ray.setFromCamera(
-      new T.Vector2(
+      pointer.set(
         ((e.clientX - r.left) / r.width) * 2 - 1,
         1 - ((e.clientY - r.top) / r.height) * 2,
       ),
@@ -244,105 +255,187 @@ export async function studio(
     }
     return front?.userData.part ?? ''
   }
-  let down: [number, number] | null = null,
-    dragged = false
-  canvas.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary) {
-      dragged = true
-      return
-    }
-    down = [e.clientX, e.clientY]
-    dragged = false
-  })
-  canvas.addEventListener('pointermove', (e) => {
-    if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5)
-      dragged = true
-    const id = down || e.pointerType === 'touch' ? '' : hit(e)
-    if (id !== hover) {
-      hover = id
-      highlight()
-    }
-  })
-  canvas.addEventListener('pointerup', (e) => {
-    if (
-      e.isPrimary &&
-      down &&
-      !dragged &&
-      Math.hypot(e.clientX - down[0], e.clientY - down[1]) <= 5
-    ) {
+  const listeners = new AbortController()
+  const { signal } = listeners
+  const isLever = (id: string) =>
+    id === 'mts102_toggle' || id === 'toggle_guard_orange'
+  const isKey = (id: string) => id === 'key_1_ridged' || id === 'key_2_dotted'
+  let down:
+    { id: string; x: number; y: number; at: number; steps: number } | undefined
+  let drag: 'click' | 'orbit' | 'control' = 'click'
+  canvas.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!e.isPrimary || e.button !== 0) {
+        down = undefined
+        return
+      }
+      down = {
+        id: hit(e),
+        x: e.clientX,
+        y: e.clientY,
+        at: performance.now(),
+        steps: 0,
+      }
+      drag = 'click'
+    },
+    { capture: true, signal },
+  )
+  canvas.addEventListener(
+    'pointermove',
+    (e) => {
+      if (down) {
+        const dx = e.clientX - down.x,
+          dy = e.clientY - down.y
+        if (drag === 'click' && Math.hypot(dx, dy) > 5)
+          drag =
+            (isLever(down.id) || down.id === 'thumbwheel') &&
+            Math.abs(dx) > 1.4 * Math.abs(dy)
+              ? 'control'
+              : 'orbit'
+        if (drag === 'control') {
+          e.stopImmediatePropagation()
+          const steps = Math.trunc(dx / 10)
+          if (steps !== down.steps) {
+            if (down.id === 'thumbwheel')
+              action('wheel_delta', steps - down.steps)
+            else if (steps) action('toggle_mute', steps > 0 ? 1 : 0)
+            down.steps = steps
+          }
+        }
+        return
+      }
+      const id = e.pointerType === 'touch' ? '' : hit(e)
+      if (id !== hover) {
+        hover = id
+        canvas.style.cursor = id ? 'pointer' : 'grab'
+        highlight()
+      }
+    },
+    { capture: true, signal },
+  )
+  canvas.addEventListener(
+    'pointerup',
+    (e) => {
+      const press = down
+      down = undefined
+      if (
+        !e.isPrimary ||
+        !press ||
+        drag !== 'click' ||
+        Math.hypot(e.clientX - press.x, e.clientY - press.y) > 5
+      )
+        return
       const id = hit(e)
-      if (id) select(id)
-    }
-    if (e.isPrimary) down = null
-  })
-  canvas.addEventListener('pointercancel', () => {
-    down = null
-  })
-  canvas.addEventListener('pointerleave', () => {
-    hover = ''
-    highlight()
-  })
-  const dial = document.querySelector<HTMLInputElement>('#wheel')!
+      if (!id || id !== press.id) return
+      select(id)
+      if (isLever(id)) action('toggle_mute', Number(!panel.localLock))
+      else if (id === 'thumbwheel') action('wheel_press')
+      else if (isKey(id)) {
+        const long = performance.now() - press.at >= 650
+        action(
+          id === 'key_1_ridged'
+            ? long
+              ? 'key1_long'
+              : 'key1_short'
+            : long
+              ? 'key2_long'
+              : 'key2_short',
+        )
+      }
+    },
+    { signal },
+  )
+  canvas.addEventListener(
+    'pointercancel',
+    () => {
+      down = undefined
+    },
+    { signal },
+  )
+  canvas.addEventListener(
+    'pointerleave',
+    () => {
+      hover = ''
+      highlight()
+    },
+    { signal },
+  )
   canvas.addEventListener(
     'wheel',
     (e) => {
-      if (hit(e) !== 'thumbwheel') return
+      if (hit(e) !== 'thumbwheel' || !e.deltaY) return
       e.preventDefault()
       e.stopImmediatePropagation()
-      dial.value = String(
-        T.MathUtils.clamp(sim.wheel - Math.sign(e.deltaY), -8, 8),
-      )
-      dial.dispatchEvent(new Event('input'))
+      action('wheel_delta', -Math.sign(e.deltaY))
     },
-    { capture: true, passive: false },
+    { capture: true, passive: false, signal },
   )
 
   let last = performance.now(),
     paintTime = 0,
-    pulseKey = '',
-    pulseTime = 0
+    flash = 0,
+    fps = 0
+  const pulses = new Map<string, number>()
+  const nextTarget = new T.Vector3(),
+    offset = new T.Vector3(),
+    pos = new T.Vector3()
   renderer.setAnimationLoop((now: number) => {
-    const dt = Math.min((now - last) / 1000, 0.1)
+    const elapsed = Math.max(0.001, (now - last) / 1000)
+    const dt = Math.min(elapsed, 0.1)
+    fps += (1 / elapsed - fps) * (1 - Math.exp(-2 * elapsed))
     last = now
     const blend = 1 - Math.exp(-dt * 9)
-    expanded = T.MathUtils.lerp(expanded, tick(dt), blend)
+    expanded = T.MathUtils.lerp(expanded, tick(dt, now), blend)
     for (const { mover, delta } of paths)
       mover.position.copy(delta).multiplyScalar(expanded)
-    opening = T.MathUtils.lerp(opening, Number(sim.guard), blend)
+    opening = T.MathUtils.lerp(
+      opening,
+      Number(panel.localLock || panel.hardwareLock),
+      blend,
+    )
     guard.rotation.z = T.MathUtils.degToRad(-113 * (1 - opening))
     lever.rotation.z = T.MathUtils.degToRad(-26 * opening)
     wheel.rotation.x = T.MathUtils.lerp(
       wheel.rotation.x,
-      sim.wheel * 0.27,
+      panel.wheel * (Math.PI / 10),
       blend,
     )
-    if (pulseTime > 0) {
-      pulseTime = Math.max(0, pulseTime - dt)
-      movers.get(pulseKey)!.position.y -=
-        0.0009 * Math.sin((pulseTime / 0.24) * Math.PI)
+    for (const [id, remaining] of pulses) {
+      const time = Math.max(0, remaining - dt)
+      if (time) pulses.set(id, time)
+      else pulses.delete(id)
+      const travel = Math.sin((time / 0.22) * Math.PI)
+      const mover = movers.get(id)!
+      if (id === 'thumbwheel') mover.position.x -= 0.0007 * travel
+      else mover.position.y -= 0.0012 * travel
     }
-    const glow = sim.mode === 'mute' ? '#ff4318' : sim.led
-    wiring?.frame(expanded, now / 1000, sim.guard, glow)
+    flash = Math.max(0, flash - dt * 3)
+    const glow = panel.glow
+    wiring?.frame(expanded, now / 1000, panel.locked, glow)
     fadeShell(blend)
     led.color.set(glow)
     diode.emissive.set(glow)
+    diode.color.set(glow)
+    diode.emissiveIntensity = 1.7 + flash
+    led.intensity = (dark ? 0.0028 : 0.0017) * (1 + flash * 0.8)
     halo.material.color.set(glow)
-    halo.material.opacity = dark ? 0.78 : 0.25
+    halo.material.opacity = dark ? 0.82 : 0.48
     paintTime += dt
     if (paintTime >= 1 / 24) {
-      scope.paint(paintTime)
+      scope.paint(paintTime, fps)
       paintTime = 0
     }
-    const nextTarget = v(
+    nextTarget.set(
       0.046 + 0.006 * expanded,
       0.03 + 0.018 * expanded,
       -0.012 - 0.014 * expanded,
     )
-    const offset = nextTarget.clone().sub(controls.target)
+    offset.copy(nextTarget).sub(controls.target)
     controls.target.copy(nextTarget)
     camera.position.add(offset)
     if (tween) {
-      const pos = nextTarget.clone().addScaledVector(direction, 0.45)
+      pos.copy(nextTarget).addScaledVector(direction, 0.45)
       camera.position.lerp(pos, blend)
       if (camera.position.distanceTo(pos) < 0.0001) tween = false
     }
@@ -365,8 +458,50 @@ export async function studio(
       highlight()
     },
     pulse(id: string) {
-      pulseKey = id
-      pulseTime = 0.24
+      if (movers.has(id)) pulses.set(id, 0.22)
+      flash = 1
+    },
+    flash() {
+      flash = 1
+    },
+    dispose() {
+      renderer.setAnimationLoop(null)
+      listeners.abort()
+      observer.disconnect()
+      controls.dispose()
+      const geometries = new Set<T.BufferGeometry>()
+      const textures = new Set<T.Texture>([scope.texture])
+      scene.traverse((object) => {
+        if (
+          object instanceof T.Mesh ||
+          object instanceof T.LineSegments ||
+          object instanceof T.Sprite
+        ) {
+          if (!(object instanceof T.Sprite)) geometries.add(object.geometry)
+          const list = Array.isArray(object.material)
+            ? object.material
+            : [object.material]
+          for (const material of list) originalMaterials.add(material)
+        }
+      })
+      originalMaterials.add(shellEdges)
+      for (const material of originalMaterials) {
+        for (const value of Object.values(material))
+          if (value instanceof T.Texture) textures.add(value)
+        material.dispose()
+      }
+      for (const texture of textures) {
+        texture.dispose()
+        if (
+          typeof ImageBitmap !== 'undefined' &&
+          texture.image instanceof ImageBitmap
+        )
+          texture.image.close()
+      }
+      for (const g of geometries) g.dispose()
+      environment.dispose()
+      key.shadow.dispose()
+      renderer.dispose()
     },
     view(next: View) {
       view = next
@@ -378,7 +513,6 @@ export async function studio(
       dark = next
       scene.environmentIntensity = dark ? 0.48 : 1
       key.intensity = dark ? 0.85 : 2
-      led.intensity = dark ? 0.0018 : 0.00045
       shadow.opacity = dark ? 0.32 : 0.14
     },
   }

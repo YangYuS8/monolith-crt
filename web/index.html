@@ -47,7 +47,14 @@
               >正在加载装配模型…</span
             >
             <div class="wire-tools">
-              <button id="wiring" aria-controls="wire-options" aria-pressed="false" aria-keyshortcuts="W">接线透视 <kbd>W</kbd></button>
+              <button
+                id="wiring"
+                aria-controls="wire-options"
+                aria-pressed="false"
+                aria-keyshortcuts="W"
+              >
+                接线透视 <kbd>W</kbd>
+              </button>
               <button id="xray" aria-pressed="true" hidden>外壳透视</button>
             </div>
             <div class="stage-hint">拖动旋转 · 滚动缩放</div>
@@ -97,39 +104,99 @@
           <div id="parts" aria-label="可选零件"></div>
         </aside>
       </div>
-      <section class="dock" aria-label="硬件模拟器">
+      <section class="dock" aria-label="通电控制台">
         <div class="dock-head">
-          <i></i>
-          <h2>硬件模拟器</h2>
-          <small>SIMULATOR</small>
+          <i id="lamp"></i>
+          <h2>通电控制台</h2>
+          <small id="live-view" role="status">SCOPE · DEMO</small>
+          <button id="sound" aria-pressed="false">音效静音</button>
         </div>
         <div class="dock-fields">
           <label
-            >屏幕模式<select id="mode">
-              <option value="scope">AI 示波器</option>
-              <option value="telemetry">系统遥测</option>
-              <option value="mute">静音锁定</option>
+            >CRT 屏幕<select id="mode">
+              <option value="scope">Scope 示波器</option>
+              <option value="system">System 遥测</option>
+              <option value="ai">AI 活动</option>
             </select></label
           >
           <div>
-            <span>静音保护盖</span
-            ><button id="guard" aria-pressed="false">打开护盖</button>
-          </div>
-          <label
-            >WS2812 舱灯<input id="led" type="color" value="#ffad47"
-          /></label>
-          <div>
-            <span>波形速度</span><button id="key1">Key 1 <b>1.0×</b></button>
+            <span>GPIO7 安全锁</span
+            ><button id="guard" aria-keyshortcuts="Space" aria-pressed="false">
+              拨杆 <kbd>Space</kbd>
+            </button>
           </div>
           <div>
-            <span>信号增益</span><button id="key2">Key 2 <b>1.0×</b></button>
+            <span>Key 1 · 长按重置增益</span
+            ><button
+              id="key1"
+              aria-keyshortcuts="1 Shift+1"
+              aria-pressed="false"
+            >
+              冻结波形 <kbd>1</kbd>
+            </button>
           </div>
+          <div>
+            <span>Key 2 · 长按调亮度</span
+            ><button id="key2" aria-keyshortcuts="2 Shift+2">
+              时基 <b id="timebase">1×</b> <kbd>2</kbd>
+            </button>
+          </div>
+          <div>
+            <span>EC11 · 增益 ↑↓ <output id="gain">50</output></span>
+            <div class="encoder">
+              <button
+                id="decrease"
+                aria-keyshortcuts="ArrowDown"
+                aria-label="降低增益（下箭头）"
+              >
+                −</button
+              ><button id="advance" aria-keyshortcuts="Enter">换页 ↵</button
+              ><button
+                id="increase"
+                aria-keyshortcuts="ArrowUp"
+                aria-label="提高增益（上箭头）"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="signal-tools">
           <label
-            >编码滚轮 <output id="wheel-value">0</output
-            ><input type="range" id="wheel" min="-8" max="8" value="0"
-          /></label>
+            >轨迹
+            <select id="pattern">
+              <option value="wave">双音波形 A/B</option>
+              <option value="xy">李萨如 X/Y</option>
+            </select></label
+          >
+          <button id="microphone" aria-pressed="false">启用麦克风</button
+          ><span id="mic-status" role="status">内置信号源</span>
+          <label class="tint"
+            >舱灯 <input type="color" id="led" value="#3fe8d1" /></label
+          ><button id="auto-led">跟随状态</button>
         </div>
       </section>
+      <details class="bench" id="bench">
+        <summary>
+          <strong>WebSerial 调试台</strong
+          ><small>USB CDC v1 · 115200 8N1</small>
+        </summary>
+        <div class="bench-body">
+          <div class="bench-tools">
+            <button id="connect">连接设备</button
+            ><span id="serial-status" role="status"></span>
+            <button id="ping">Ping</button
+            ><button id="diag">模拟 DIAG RX</button>
+            <button id="telemetry">推送遥测</button
+            ><button id="stream" aria-pressed="false">连续发送 8 Hz</button>
+          </div>
+          <pre
+            id="serial-log"
+            aria-label="最近 64 条串口记录"
+            tabindex="0"
+          ></pre>
+        </div>
+      </details>
     </main>
     <script type="module" src="./src/main.ts"></script>
   </body>
